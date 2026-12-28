@@ -507,6 +507,26 @@
       100% { color: #ff6; }
     }
 
+    /* B1 배경은 별도 레이어에 기존 글자 색상 애니메이션을 재사용한다. */
+    #menuTitle.rainbow-bg {
+      position: relative;
+      isolation: isolate;
+    }
+    #menuTitle.rainbow-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 8px;
+      background-color: currentColor;
+      opacity: var(--title-bg-alpha, 1);
+      animation: titleColorShift 1.6s linear infinite;
+      pointer-events: none;
+    }
+    #menuTitle.rainbow-bg.e-colorshift .page-title-text {
+      animation-delay: -0.533333s;
+    }
+
     .track.horizontal { flex-direction: row; animation-name: slideLoop; }
     .track.reverse { animation-direction: reverse; }
     .horizontal .sequence {
@@ -780,7 +800,7 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwVUtZ3D039BIScMnYYv4dTmyLVpTi7HibCuaODOIDc0tCaTWffUvsEtPMdRhXxGGk-mA/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzusKFiuYPrr_NEKxxHxHKUwxOJOSvJwTpHCq-8uxjvqQI7Jr-4It8vzIKicmifsnFtUg/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
@@ -924,8 +944,12 @@ function fetchJson(mode = 'data') {
 
       const key = String(data.menuTitleBackground ?? '').trim().toLowerCase();
       const half = String(data.menuTitleTranslucent).trim().toLowerCase() === 'true';
+      const rainbow = !!normalizeEffectClass(key);
+      bar.classList.toggle('e-colorshift', !!normalizeEffectClass(data.menuTitleTextEffect));
+      bar.classList.toggle('rainbow-bg', rainbow);
+      bar.style.setProperty('--title-bg-alpha', half ? '0.5' : '1');
       let [fill, border] = menuPalette.get(key) || menuPalette.get('pink');
-      if (key === 'transparent') {
+      if (rainbow || key === 'transparent') {
         fill = border = 'transparent';
       } else {
         if (/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/.test(key)) {
