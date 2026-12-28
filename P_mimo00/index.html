@@ -780,7 +780,7 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwppYhAArrHfeZA0VXTOR6PnN92vWsUUrti9oB92ukPMMx7mE1XVi4N0zXcm0MpbLckOw/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwVUtZ3D039BIScMnYYv4dTmyLVpTi7HibCuaODOIDc0tCaTWffUvsEtPMdRhXxGGk-mA/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
@@ -899,17 +899,44 @@ function fetchJson(mode = 'data') {
       } catch (_) { return null; }
     }
 
+    // 상단 타이틀 전용 색상표 [배경, 테두리]
+    const menuPalette = new Map([
+      ['gray', ['#bfbfbf', '#262525']],
+      ['pink', ['#FAB0C1', '#D36C86']],
+      ['red', ['#ff3232', '#ed1d1d']],
+      ['orange', ['#EF9573', '#C96541']],
+      ['yellow', ['#FEFA94', '#D4BE36']],
+      ['purple', ['#9656bd', '#7727a8']],
+      ['blue', ['#4A90E2', '#1F5EA6']],
+      ['green', ['#8acf6d', '#4DAF2A']],
+      ['skyblue', ['#6dbbcf', '#016fff']],
+      ['apricot', ['#f7a167', '#ff8738']],
+      ['white', ['#ffffff', '#818181']],
+      ['black', ['#000000', '#000000']]
+    ]);
+
     function applyMenuTitle(data) {
       const bar = document.getElementById('menuTitle');
       const title = String(data.menuTitle ?? '').trim();
       bar.querySelector('.page-title-text').textContent = title;
       bar.style.visibility = title ? 'visible' : 'hidden';
       document.title = title || '메뉴판';
-      const color = String(data.menuTitleBackground ?? '').trim();
-      const preset = ['gray','pink','red','orange','yellow','purple','blue',
-        'green','skyblue','Apricot','white'].find(c => c.toLowerCase() === color.toLowerCase());
-      bar.className = 'page-title title-' + (preset || 'pink');
-      bar.style.backgroundColor = !preset && CSS.supports('color', color) ? color : '';
+
+      const key = String(data.menuTitleBackground ?? '').trim().toLowerCase();
+      const half = String(data.menuTitleTranslucent).trim().toLowerCase() === 'true';
+      let [fill, border] = menuPalette.get(key) || menuPalette.get('pink');
+      if (key === 'transparent') {
+        fill = border = 'transparent';
+      } else {
+        if (/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/.test(key)) {
+          fill = key.length === 4 ? '#' + [...key.slice(1)].map(c => c + c).join('') : key;
+          border = fill;
+        }
+        const rgb = fill.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+        fill = 'rgba(' + rgb.join(', ') + ', ' + (half ? 0.5 : 1) + ')';
+      }
+      bar.style.setProperty('background', fill, 'important');
+      bar.style.setProperty('border-color', border, 'important');
     }
 
     function applySheetData(data) {
