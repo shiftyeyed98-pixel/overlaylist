@@ -507,6 +507,22 @@
       100% { color: #ff6; }
     }
 
+    .track.horizontal { flex-direction: row; animation-name: slideLoop; }
+    .track.reverse { animation-direction: reverse; }
+    .horizontal .sequence {
+      flex: 0 0 var(--strip-width);
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .horizontal .page {
+      flex: 0 0 var(--panel-width);
+      min-width: 0;
+      transform-origin: top center;
+    }
+    @keyframes slideLoop {
+      from { transform: translate3d(0,0,0); }
+      to { transform: translate3d(calc(-1 * var(--strip-width)),0,0); }
+    }
     @keyframes riseLoop {
       from {
         transform: translate3d(0, 0, 0);
@@ -888,11 +904,14 @@ function fetchJson(mode = 'data') {
         스크롤 속도 적용
       ========================= */
 
+      const arrow = String(data.scrollDirection || '').replace(/[\uFE0E\uFE0F]/g, '').trim();
       const speedMissing = data.scrollSeconds == null;
       const requestedSeconds = speedMissing ? 60 : Number(data.scrollSeconds);
       const scrollSeconds = Number.isFinite(requestedSeconds) && requestedSeconds >= 0
         ? requestedSeconds : 60;
       scrollEnabled = scrollSeconds > 0;
+      track.classList.toggle('horizontal', scrollEnabled && (arrow === '➡' || arrow === '⬅'));
+      track.classList.toggle('reverse', scrollEnabled && (arrow === '⬇' || arrow === '➡'));
       document.documentElement.setAttribute('data-scroll-mode', scrollEnabled ? 'scroll' : 'static');
       const style = document.documentElement.style;
       // 0초 애니메이션 대신 일시정지하여 첫 화면을 유지한다.
@@ -1444,9 +1463,12 @@ function fetchJson(mode = 'data') {
       track.style.animation = '';
       track.style.transform = '';
       const fixedKeys = new Set(FIXED_PAGE_KEYS);
+      const horizontal = track.classList.contains('horizontal');
       const scrolling = [];
       for (const [key, html] of pages) {
-        if (!fixedKeys.has(key)) scrolling.push(html, '<div class="page-gap" aria-hidden="true"></div>');
+        if (fixedKeys.has(key)) continue;
+        scrolling.push(html);
+        if (!horizontal) scrolling.push('<div class="page-gap" aria-hidden="true"></div>');
       }
       const top = [];
       const bottom = [];
@@ -1454,6 +1476,11 @@ function fetchJson(mode = 'data') {
         if (!pages.has(key)) continue;
         const position = String(FIXED_PAGE_POSITION_MAP[key] || 'bottom').trim().toLowerCase();
         (position === '상단' || position === 'top' ? top : bottom).push(pages.get(key));
+      }
+      if (horizontal) {
+        const count = scrolling.length || 1;
+        track.style.setProperty('--strip-width', (count * 100) + '%');
+        track.style.setProperty('--panel-width', (100 / count) + '%');
       }
       const html = scrolling.join('');
       sequenceA.innerHTML = html;
@@ -1561,6 +1588,17 @@ function fetchJson(mode = 'data') {
     }
 
     function updateLoopHeight() {
+      if (track.classList.contains('horizontal')) {
+        const available = track.parentElement.clientHeight;
+        const ratios = Array.from(sequenceA.children, p =>
+          Math.min(1, available / Math.max(1, p.scrollHeight)));
+        for (const seq of [sequenceA, sequenceB]) {
+          Array.from(seq.children).forEach((p,i) => {
+            p.style.transform = 'scale(' + ratios[i] + ')';
+          });
+        }
+        return;
+      }
       const height = Math.ceil(sequenceA.getBoundingClientRect().height / getScale());
       const value = `${height}px`;
       const style = document.documentElement.style;
