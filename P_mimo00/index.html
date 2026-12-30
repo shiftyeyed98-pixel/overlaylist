@@ -43,12 +43,12 @@
   
       /* ===== 고정 페이지 영역 ===== */
       --fixed-page-side-gap: 0px; /* ← 원하는 값 */
-      --fixed-page-h: 0px;
+
 
       /* ===== 하단 고정바 제작자 영역 ===== */
       --fixed-bottom-h: 20px;
       --fixed-bottom-bottom: 4px;
-      --fixed-bottom-mt: 0px;
+
 
       --fixed-top-page-h: 0px;
       --fixed-bottom-page-h: 0px;
@@ -672,38 +672,11 @@
       // 개발자도구 단축키 차단
       document.addEventListener('keydown', e => {
 
-        // F12
-        if (e.key === 'F12') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+I
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+J
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+C
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+U
-        if (e.ctrlKey && e.key.toLowerCase() === 'u') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+S
-        if (e.ctrlKey && e.key.toLowerCase() === 's') {
+        const key = e.key.toLowerCase();
+        if (e.key === 'F12' || (e.ctrlKey && (
+          key === 'u' || key === 's' ||
+          (e.shiftKey && ['i', 'j', 'c'].includes(key))
+        ))) {
           e.preventDefault();
           return false;
         }
@@ -800,7 +773,7 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzusKFiuYPrr_NEKxxHxHKUwxOJOSvJwTpHCq-8uxjvqQI7Jr-4It8vzIKicmifsnFtUg/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwQF_JHGwq3KGmdu9In8uYzgTWfeJvzUIkcAj2D8cSl3LS6Qhif1V21t_uMS7WT1MF9qA/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
@@ -1046,9 +1019,7 @@ function fetchJson(mode = 'data') {
     }
 
     function normalizeLineBreaks(value) {
-      return String(value ?? '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n');
+      return String(value ?? '').replace(/\r\n?/g, '\n');
     }
 
     function splitLines(value) {
@@ -1056,7 +1027,7 @@ function fetchJson(mode = 'data') {
     }
 
     function makeTspans(
-      value,
+      lines,
       {
         x = 0,
         firstY = 24,
@@ -1064,7 +1035,7 @@ function fetchJson(mode = 'data') {
       } = {}
     ) {
 
-      return splitLines(value)
+      return lines
         .map((line, index) => {
 
           const safeLine = esc(line);
@@ -1103,14 +1074,7 @@ function fetchJson(mode = 'data') {
 
     /* 단가 */
     function makeNumberSVG(num, variant = 'blue', strike = false) {
-      const measured =
-        measureMultilineTextWidth(
-          num,
-          28,
-          NUMBER_FONT,
-          400
-        );
-
+      const measured = measureLines(splitLines(num), 28, NUMBER_FONT);
       const width = Math.max(
         58,
         measured + 20
@@ -1140,6 +1104,8 @@ function fetchJson(mode = 'data') {
         </svg>`;
     }
     /* 텍스트 */
+    // 오래된 측정값부터 제거한다. 필요하면 다시 측정한다.
+    const MAX_TEXT_WIDTHS = 2048;
     const textWidthCache = new Map();
     const measureContext = document.createElement('canvas').getContext('2d');
 
@@ -1154,71 +1120,26 @@ function fetchJson(mode = 'data') {
       if (textWidthCache.has(key)) return textWidthCache.get(key);
       measureContext.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
       const width = Math.ceil(measureContext.measureText(text).width);
+      if (textWidthCache.size >= MAX_TEXT_WIDTHS) {
+        textWidthCache.delete(textWidthCache.keys().next().value);
+      }
       textWidthCache.set(key, width);
 
       return width;
     }
 
-      /* =========================
-        여러 줄 텍스트 너비 측정
-
-        구글시트 셀에 줄바꿈이 있으면
-        각 줄의 너비를 따로 측정한 후
-        가장 긴 줄의 너비를 반환
-      ========================= */
-
-      function measureMultilineTextWidth(
-        value,
-        fontSize = 32,
-        fontFamily = LABEL_FONT,
-        fontWeight = 400
-      ) {
-
-        /*
-          Windows 줄바꿈 \r\n,
-          단독 \r을 모두 \n으로 통일
-        */
-        const normalizedValue = String(value ?? '')
-          .replace(/\r\n/g, '\n')
-          .replace(/\r/g, '\n');
-
-        /*
-          줄바꿈을 기준으로 각 줄 분리
-        */
-        const lines = normalizedValue.split('\n');
-
-        /*
-          값이 없으면 너비 0 반환
-        */
-        if (!lines.length) {
-          return 0;
-        }
-
-        /*
-          각 줄의 너비를 측정하고
-          가장 큰 너비를 반환
-        */
-        return Math.max(
-          ...lines.map(line =>
-            measureTextWidth(
-              line || ' ',
-              fontSize,
-              fontFamily,
-              fontWeight
-            )
-          )
-        );
+    // 빈 줄도 한 칸으로 측정해 기존 SVG 폭을 유지한다.
+    function measureLines(lines, size, family, weight = 400) {
+      let widest = 0;
+      for (const line of lines) {
+        widest = Math.max(widest, measureTextWidth(line || ' ', size, family, weight));
       }
+      return widest;
+    }
 
     function makeLabelSVG(label, effect = '', strike = false) {
       const t = esc(label);
-      const measured =
-      measureMultilineTextWidth(
-        label,
-        30,
-        LABEL_FONT,
-        400
-      );
+      const measured = measureLines(splitLines(label), 30, LABEL_FONT);
       const w = Math.max(40, measured + 25);
       const strikeLine = strike
         ? `<line x1="15" y1="13" x2="${15 + measured}" y2="13" stroke="#ff5252" stroke-width="5" stroke-linecap="round" />`
@@ -1256,52 +1177,14 @@ function fetchJson(mode = 'data') {
     ========================= */
 
     function makeFootnoteSVG(footnote) {
-
-      const normalizedFootnote =
-        normalizeLineBreaks(footnote);
-
-      const lines =
-        splitLines(normalizedFootnote);
-
-      const lineCount =
-        Math.max(1, lines.length);
-
+      const lines = splitLines(footnote);
       const fontSize = 22;
       const fontWeight = 300;
-
-      /*
-        각주 줄 사이의 간격
-        값을 키우면 줄 간격이 넓어짐
-      */
-      const lineHeight = 25;
-
-      /*
-        가장 긴 줄을 기준으로 SVG 너비 계산
-      */
-      const measured =
-        measureMultilineTextWidth(
-          normalizedFootnote,
-          fontSize,
-          FOOTNOTE_FONT,
-          fontWeight
-        );
-
-      /*
-        x=110 위치에서 글자가 시작하므로
-        왼쪽 공간을 포함하여 너비 계산
-      */
-      const width =
-        Math.max(150, measured + 125);
-
-      /*
-        1줄은 30px,
-        줄이 늘어날 때마다 lineHeight만큼 높이 추가
-      */
-      const height =
-        30 + (lineCount - 1) * lineHeight;
-
-      const ariaText =
-        esc(normalizedFootnote);
+      const lineHeight = 25; // 각주 줄 간격
+      const measured = measureLines(lines, fontSize, FOOTNOTE_FONT, fontWeight);
+      const width = Math.max(150, measured + 125);
+      const height = 30 + (lines.length - 1) * lineHeight;
+      const ariaText = esc(lines.join('\n'));
 
       return `
         <svg
@@ -1326,14 +1209,7 @@ function fetchJson(mode = 'data') {
               paint-order="stroke fill"
                 fill="#ffffff">
 
-              ${makeTspans(
-                normalizedFootnote,
-                {
-                  x: 100,
-                  firstY: 22,
-                  lineHeight: lineHeight
-                }
-              )}
+              ${makeTspans(lines, { x: 100, firstY: 22, lineHeight })}
 
             </text>
 
@@ -1341,23 +1217,21 @@ function fetchJson(mode = 'data') {
         </svg>`;
     }
     /* 숫자 좌측 하트 이미지 */
-    function makeNumberIcon(pageClass) {
-
-      /*
-        PAGE_ICON_ENABLED_MAP 값이 false이면 숨김.
-        값이 없는 경우는 기존 HTML 호환을 위해 true로 처리.
-      */
-      const enabled = PAGE_ICON_ENABLED_MAP[pageClass] !== false;
-
-      if (!enabled) {
-        return '';
-      }
-
-      const src = PAGE_ICON_MAP[pageClass] || '';
-
-      return src ? `<img class="num-left-icon" src="${src}" alt="풍">` : '';
+    // E열이 비어 있거나 구버전 캐시인 경우에만 페이지 기본 이미지 사용
+    function makeNumberIcon(pageClass, itemUrl) {
+      if (PAGE_ICON_ENABLED_MAP[pageClass] === false) return '';
+      const src = itemUrl ?? PAGE_ICON_MAP[pageClass];
+      if (!src || !/^https?:\/\//i.test(src)) return '';
+      return `<img class="num-left-icon" src="${esc(src)}" alt="" referrerpolicy="no-referrer">`;
     }
-    /* 아이콘 SVG 이미지 내장*/
+
+    // 링크가 깨진 경우 단가와 시그명은 그대로 표시한다.
+    document.addEventListener('error', event => {
+      const img = event.target;
+      if (img instanceof HTMLImageElement && img.classList.contains('num-left-icon')) {
+        img.remove();
+      }
+    }, true);
 
     const ICON_BASE_URL = '/overlaylist/icons/';
     const ICON_LABELS = new Map([
@@ -1397,7 +1271,7 @@ function fetchJson(mode = 'data') {
 
     /* 테이블 */
     function makeTable(rows, pageClass = '') {
-      const bodyHTML = rows.map(([num, label, iconType = '', footnote = '', effect = '', rowColor = 'blue', strikeValue = false]) => {
+      const bodyHTML = rows.map(([num, label, iconType = '', footnote = '', effect = '', rowColor = 'blue', strikeValue = false, itemUrl = null]) => {
         const safeNum = String(num ?? '').trim();
         const safeLabel = String(label ?? '').trim();
         const safeFootnote = String(footnote ?? '').trim();
@@ -1423,7 +1297,7 @@ function fetchJson(mode = 'data') {
                 safeNum
                   ? `
                     <div class="num-wrap">
-                      ${makeNumberIcon(pageClass)}
+                      ${makeNumberIcon(pageClass, itemUrl)}
                       ${makeNumberSVG(safeNum, rowColor, strike)}
                     </div>
                   `
@@ -1499,7 +1373,23 @@ function fetchJson(mode = 'data') {
         </div>`;
     }
 
-    // 각 페이지를 한 번만 생성하고 고정/스크롤 영역에 직접 배치한다.
+    const PAGE_GAP_HTML = '<div class="page-gap" aria-hidden="true"></div>';
+    const previousSections = new WeakMap();
+
+    // 배치가 같으면 변경된 페이지만 교체한다. 각 항목은 하나의 루트 요소다.
+    function updateSection(container, parts, layout) {
+      const previous = previousSections.get(container);
+      if (!previous || previous.layout !== layout ||
+          previous.parts.length !== parts.length || container.childElementCount !== parts.length) {
+        container.innerHTML = parts.join('');
+      } else {
+        parts.forEach((html, index) => {
+          if (previous.parts[index] !== html) container.children[index].outerHTML = html.trim();
+        });
+      }
+      previousSections.set(container, { parts, layout });
+    }
+
     function renderPages() {
       const pages = new Map();
       for (const [key, page] of Object.entries(PAGE_DATA)) {
@@ -1510,10 +1400,13 @@ function fetchJson(mode = 'data') {
       }
       // 정지 모드: 고정 페이지도 시트 순서로 합치고 반복 복제를 만들지 않는다.
       if (!scrollEnabled) {
-        sequenceA.innerHTML = Array.from(pages.values()).join(
-          '<div class="page-gap" aria-hidden="true"></div>'
-        );
-        sequenceB.innerHTML = '';
+        const items = [];
+        for (const html of pages.values()) {
+          if (items.length) items.push(PAGE_GAP_HTML);
+          items.push(html);
+        }
+        updateSection(sequenceA, items, 'static');
+        updateSection(sequenceB, [], 'static');
         sequenceB.style.display = 'none';
         fixedTopPage.innerHTML = '';
         fixedBottomPage.innerHTML = '';
@@ -1533,7 +1426,7 @@ function fetchJson(mode = 'data') {
       for (const [key, html] of pages) {
         if (fixedKeys.has(key)) continue;
         scrolling.push(html);
-        if (!horizontal) scrolling.push('<div class="page-gap" aria-hidden="true"></div>');
+        if (!horizontal) scrolling.push(PAGE_GAP_HTML);
       }
       const top = [];
       const bottom = [];
@@ -1547,33 +1440,27 @@ function fetchJson(mode = 'data') {
         track.style.setProperty('--strip-width', (count * 100) + '%');
         track.style.setProperty('--panel-width', (100 / count) + '%');
       }
-      const html = scrolling.join('');
-      sequenceA.innerHTML = html;
-      sequenceB.innerHTML = html;
+      const layout = track.className;
+      updateSection(sequenceA, scrolling, layout);
+      updateSection(sequenceB, scrolling, layout);
       fixedTopPage.innerHTML = top.join('');
       fixedBottomPage.innerHTML = bottom.join('');
       fixedTopPage.style.display = top.length ? 'block' : 'none';
       fixedBottomPage.style.display = bottom.length ? 'block' : 'none';
-      track.style.animationPlayState = scrollEnabled && scrolling.length ? 'running' : 'paused';
+      track.style.animationPlayState = scrolling.length ? 'running' : 'paused';
     }
 
     function applyWaveToFixedTitle() {
 
       if (!FIXED_PAGE_KEYS.length) return;
 
-      const containers = [
-        document.getElementById('fixedTopPage'),
-        document.getElementById('fixedBottomPage')
-      ];
-
-      containers.forEach(fixedContainer => {
+      [fixedTopPage, fixedBottomPage].forEach(fixedContainer => {
 
         if (!fixedContainer) return;
 
         const titles = fixedContainer.querySelectorAll('.page-title-text');
 
         titles.forEach(titleEl => {
-
           const text = titleEl.textContent.trim();
 
           titleEl.innerHTML = Array.from(text).map((c, i) =>
@@ -1590,30 +1477,20 @@ function fetchJson(mode = 'data') {
 
       const scale = getScale();
 
-      const fixedTop = document.getElementById('fixedTopPage');
-      const fixedBottom = document.getElementById('fixedBottomPage');
-
-      let topH = 0;
-      let bottomH = 0;
-
-      if (fixedTop && fixedTop.innerHTML.trim()) {
-        topH = Math.ceil(
-          fixedTop.getBoundingClientRect().height / scale
-        ) + 12;
-      }
-
-      if (fixedBottom && fixedBottom.innerHTML.trim()) {
-        bottomH = Math.ceil(
-          fixedBottom.getBoundingClientRect().height / scale
-        ) + 12;
-      }
-
       const style = document.documentElement.style;
-      for (const [name, value] of [['--fixed-top-page-h', `${topH}px`], ['--fixed-bottom-page-h', `${bottomH}px`]]) {
+      for (const [name, element] of [
+        ['--fixed-top-page-h', fixedTopPage],
+        ['--fixed-bottom-page-h', fixedBottomPage]
+      ]) {
+        const height = element.childElementCount
+          ? Math.ceil(element.getBoundingClientRect().height / scale) + 12 : 0;
+        const value = height + 'px';
         if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
       }
     }
 
+
+    const viewport = document.querySelector('.viewport');
     const sequenceA = document.getElementById('sequenceA');
     const sequenceB = document.getElementById('sequenceB');
     const fixedTopPage = document.getElementById('fixedTopPage');
@@ -1640,7 +1517,7 @@ function fetchJson(mode = 'data') {
     // 설정 배율을 유지하되, 목록이 넘칠 때만 한 화면에 들어가도록 축소한다.
     // offset/scroll 크기는 transform의 영향을 받지 않아 반복 측정해도 누적 축소되지 않는다.
     function fitStaticPage() {
-      const viewport = document.querySelector('.viewport');
+
       const width = Math.max(sequenceA.offsetWidth, sequenceA.scrollWidth);
       const height = Math.max(sequenceA.offsetHeight, sequenceA.scrollHeight);
       const ratio = Math.min(1,
@@ -1659,7 +1536,8 @@ function fetchJson(mode = 'data') {
           Math.min(1, available / Math.max(1, p.scrollHeight)));
         for (const seq of [sequenceA, sequenceB]) {
           Array.from(seq.children).forEach((p,i) => {
-            p.style.transform = 'scale(' + ratios[i] + ')';
+            const nextScale = 'scale(' + ratios[i] + ')';
+            if (p.style.transform !== nextScale) p.style.transform = nextScale;
           });
         }
         return;
