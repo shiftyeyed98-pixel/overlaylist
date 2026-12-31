@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=400, height=1080, initial-scale=1.0" />
-  <title> 숲 혜밍 :::: (너비400, 높이1080) </title>
+  <title>메뉴판</title>
   <style>
 
     @font-face {
@@ -43,17 +43,16 @@
   
       /* ===== 고정 페이지 영역 ===== */
       --fixed-page-side-gap: 0px; /* ← 원하는 값 */
-      --fixed-page-h: 0px;
+
 
       /* ===== 하단 고정바 제작자 영역 ===== */
       --fixed-bottom-h: 20px;
       --fixed-bottom-bottom: 4px;
-      --fixed-bottom-mt: 0px;
+
 
       --fixed-top-page-h: 0px;
       --fixed-bottom-page-h: 0px;
     }
-
 
     html, body {
       margin: 0;
@@ -333,8 +332,8 @@
     .page-title-icon img {
       width: 100%;
       height: 100%;
-      display: block;
       object-fit: contain;
+      display: block;
     }
 
     .title-gray {
@@ -387,6 +386,11 @@
       border-color: #ff8738;
     }
 
+    .title-white {
+      background: #ffffff;
+      border-color: #818181;
+    }
+
 
     .label-wrap {
       display: inline-flex;
@@ -437,8 +441,8 @@
     .label-icon img {
       width: 100%;
       height: 100%;
-      display: block;
       object-fit: contain;
+      display: block;
     }
 
     .label-text {
@@ -503,6 +507,42 @@
       100% { color: #ff6; }
     }
 
+    /* B1 배경은 별도 레이어에 기존 글자 색상 애니메이션을 재사용한다. */
+    #menuTitle.rainbow-bg {
+      position: relative;
+      isolation: isolate;
+    }
+    #menuTitle.rainbow-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 8px;
+      background-color: currentColor;
+      opacity: var(--title-bg-alpha, 1);
+      animation: titleColorShift 1.6s linear infinite;
+      pointer-events: none;
+    }
+    #menuTitle.rainbow-bg.e-colorshift .page-title-text {
+      animation-delay: -0.533333s;
+    }
+
+    .track.horizontal { flex-direction: row; animation-name: slideLoop; }
+    .track.reverse { animation-direction: reverse; }
+    .horizontal .sequence {
+      flex: 0 0 var(--strip-width);
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .horizontal .page {
+      flex: 0 0 var(--panel-width);
+      min-width: 0;
+      transform-origin: top center;
+    }
+    @keyframes slideLoop {
+      from { transform: translate3d(0,0,0); }
+      to { transform: translate3d(calc(-1 * var(--strip-width)),0,0); }
+    }
     @keyframes riseLoop {
       from {
         transform: translate3d(0, 0, 0);
@@ -588,7 +628,7 @@
     <div class="content-scale">
 
       <div class="fixed-title-wrap">
-        <div class="page-title title-purple"><span class="page-title-text">혜밍이꼬</span></div>
+        <div id="menuTitle" class="page-title" style="visibility:hidden"><span class="page-title-text"></span></div>
       </div>
 
       <div class="viewport">
@@ -602,7 +642,7 @@
       <div id="fixedBottomPage" class="fixed-bottom-page"></div>
 
       <div class="fixed-bottom-label">
-        Designed by 쉬프티
+        Designed by 시프티™⭐
       </div>
 
     </div>
@@ -632,38 +672,11 @@
       // 개발자도구 단축키 차단
       document.addEventListener('keydown', e => {
 
-        // F12
-        if (e.key === 'F12') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+I
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+J
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+C
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+U
-        if (e.ctrlKey && e.key.toLowerCase() === 'u') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+S
-        if (e.ctrlKey && e.key.toLowerCase() === 's') {
+        const key = e.key.toLowerCase();
+        if (e.key === 'F12' || (e.ctrlKey && (
+          key === 'u' || key === 's' ||
+          (e.shiftKey && ['i', 'j', 'c'].includes(key))
+        ))) {
           e.preventDefault();
           return false;
         }
@@ -696,7 +709,7 @@
       // 정상 메뉴가 없을 때만 안내를 표시해 방송 중 기존 화면을 가리지 않는다.
       if (!hasRenderedData) showLoadNotice(stage + '\n' + String(error.message || error) + '\n자동으로 다시 시도합니다.');
     }
-    const CACHE_KEY = 'menu-overlay-last-good-20261031-v2';
+
     let editMode = true; // 기본은 잠금: 상태 미확인 시 수정 데이터를 반영하지 않는다.
     let lastDataSignature = '';
     let lastDataCheckAt = 0;
@@ -733,87 +746,112 @@
     const STROKE = getComputedStyle(document.documentElement)
       .getPropertyValue('--outline')
       .trim() || 5;
-    const ICON_PUNG_P1 = 'https://i.imgur.com/2PvVhKn.png'; //빨강하트
-    const ICON_PUNG_P2 = 'https://i.imgur.com/l0gSwJk.png'; //핑크하트
-    const ICON_PUNG_P3 = 'https://i.imgur.com/D0ldyfG.png'; //주황하트
-    const ICON_PUNG_P4 = 'https://i.imgur.com/12lhyTv.png'; //노랑하트
-    const ICON_PUNG_P5 = 'https://i.imgur.com/3i8eoNA.png'; //보라하트
-    const ICON_PUNG_P6 = 'https://i.imgur.com/qGz1W0y.png'; //회색하트
-    const ICON_PUNG_P7 = 'https://i.imgur.com/cBt4rIi.png'; //파랑하트
-    const ICON_PUNG_P8 = 'https://i.imgur.com/DLqjxNt.png'; //하늘하트
-    const ICON_PUNG_P9 = 'https://i.imgur.com/eplGoPG.png'; //초록하트
-
-    const PAGE_ICON_MAP = {
-        'page1': ICON_PUNG_P5,
-        'page2': ICON_PUNG_P7,
-        'page3': ICON_PUNG_P3
-    };
-
     let FIXED_PAGE_KEYS = [];
     let FIXED_PAGE_POSITION_MAP = {};
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwsmpUH5maFeROcZI-Zr4rQSQijjTsQTedhgURDFgBe969J0aYUngHOTDUz9SGSPK3qYQ/exec';
-    // GAS Ver 0.2 사용
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxHiwbrCa-TGvCJZBaOlBSimPsYBWSaV5Uv78irwx1_7IQsGkrPP3HEKC0moNJoe2sW/exec';
+    const CACHE_KEY = 'soop-menu-v3-' + GAS_URL + location.pathname;
 
-    /* 외부 SVG 아이콘: 같은 사이트의 경로 사용 */
-    const ICON_BASE_URL = '/overlaylist/icons/';
+let jsonpSequence = 0;
 
-    const ICON_LABELS = new Map([
-      ['new', 'NEW'],
-      ['best', 'BEST'],
-      ['warning', 'WARNING'],
-      ['rullet', 'RULLET'],
-      ['adult19', '19금']
-    ]);
+function fetchJson(mode = 'data') {
+  return new Promise((resolve, reject) => {
+    const callback =
+      `menu_cb_${Date.now()}_${++jsonpSequence}`;
 
-    let jsonpSequence = 0;
-    function fetchJson(mode = 'data') {
-      return new Promise((resolve, reject) => {
-        const callback = `menu_cb_${Date.now()}_${++jsonpSequence}`;
-        const url = new URL(GAS_URL);
-        url.searchParams.set('mode', mode);
-        url.searchParams.set('callback', callback);
-        url.searchParams.set('_', String(Date.now()));
-        const script = document.createElement('script');
-        let settled = false;
-        let timeout;
-        function finish(error, data) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timeout);
-          script.onload = script.onerror = null;
-          script.remove();
-          // 시간 초과 뒤 늦게 도착한 응답도 화면을 변경하지 않는다.
-          window[callback] = () => {};
-          setTimeout(() => { delete window[callback]; }, 60000);
-          if (error) reject(new Error(`[${mode}] ${error.message || error}`));
-          else resolve(data);
-        }
-        window[callback] = data => {
-          try {
-            if (!data || typeof data !== 'object') throw new Error('GAS 응답이 비어 있습니다.');
-            if (data.error) throw new Error(String(data.error));
-            validateStatus(data);
-            if (mode === 'data' && !data.editMode &&
-                (!data.pages || typeof data.pages !== 'object' || Array.isArray(data.pages))) {
-              throw new Error('GAS 메뉴 응답에 pages가 없습니다.');
-            }
-            finish(null, data);
-          } catch (error) { finish(error); }
-        };
-        script.async = true;
-        script.src = url.toString();
-        script.onerror = () => finish(new Error('GAS JSONP 연결 실패. 웹앱 배포와 네트워크를 확인하세요.'));
-        script.onload = () => {
-          if (!settled) finish(new Error('JSONP 응답이 없습니다. GAS를 JSONP 지원 버전으로 재배포하세요.'));
-        };
-        timeout = setTimeout(() => finish(new Error('GAS JSONP 응답 시간 초과 (15초)')), REQUEST_TIMEOUT_MS);
-        try { document.head.appendChild(script); }
-        catch (error) { finish(error); }
-      });
+    const url = new URL(GAS_URL);
+    url.searchParams.set('mode', mode);
+    url.searchParams.set('callback', callback);
+    url.searchParams.set('_', String(Date.now()));
+
+    const script = document.createElement('script');
+    let settled = false;
+    let timeout;
+
+    function finish(error, data) {
+      if (settled) return;
+      settled = true;
+
+      clearTimeout(timeout);
+      script.onload = null;
+      script.onerror = null;
+      script.remove();
+
+      // 시간 초과 후 도착한 응답은 반영하지 않는다.
+      window[callback] = () => {};
+      setTimeout(() => {
+        delete window[callback];
+      }, 60000);
+
+      if (error) {
+        reject(new Error(
+          `[${mode}] ${error.message || error}`
+        ));
+      } else {
+        resolve(data);
+      }
     }
+
+    window[callback] = data => {
+      try {
+        if (!data || typeof data !== 'object') {
+          throw new Error('GAS 응답이 비어 있습니다.');
+        }
+
+        if (data.error) {
+          throw new Error(String(data.error));
+        }
+
+        validateStatus(data);
+
+        if (
+          mode === 'data' &&
+          !data.editMode &&
+          (
+            !data.pages ||
+            typeof data.pages !== 'object' ||
+            Array.isArray(data.pages)
+          )
+        ) {
+          throw new Error('GAS 메뉴 응답에 pages가 없습니다.');
+        }
+
+        finish(null, data);
+      } catch (error) {
+        finish(error);
+      }
+    };
+
+    script.async = true;
+    script.src = url.toString();
+
+    script.onerror = () => {
+      finish(new Error(
+        'GAS JSONP 연결 실패. 웹앱 배포와 네트워크를 확인하세요.'
+      ));
+    };
+
+    script.onload = () => {
+      if (!settled) {
+        finish(new Error(
+          'JSONP 응답이 없습니다. GAS를 JSONP 지원 버전으로 재배포하세요.'
+        ));
+      }
+    };
+
+    timeout = setTimeout(() => {
+      finish(new Error('GAS JSONP 응답 시간 초과 (15초)'));
+    }, REQUEST_TIMEOUT_MS);
+
+    try {
+      document.head.appendChild(script);
+    } catch (error) {
+      finish(error);
+    }
+  });
+}
 
     // 변경이 없으면 DOM을 재생성하지 않도록 데이터/설정 전체 비교
     function signatureOf(data) {
@@ -832,16 +870,70 @@
       } catch (_) { return null; }
     }
 
+    // 상단 타이틀 전용 색상표 [배경, 테두리]
+    const menuPalette = new Map([
+      ['gray', ['#bfbfbf', '#262525']],
+      ['pink', ['#FAB0C1', '#D36C86']],
+      ['red', ['#ff3232', '#ed1d1d']],
+      ['orange', ['#EF9573', '#C96541']],
+      ['yellow', ['#FEFA94', '#D4BE36']],
+      ['purple', ['#9656bd', '#7727a8']],
+      ['blue', ['#4A90E2', '#1F5EA6']],
+      ['green', ['#8acf6d', '#4DAF2A']],
+      ['skyblue', ['#6dbbcf', '#016fff']],
+      ['apricot', ['#f7a167', '#ff8738']],
+      ['white', ['#ffffff', '#818181']],
+      ['black', ['#000000', '#000000']]
+    ]);
+
+    function applyMenuTitle(data) {
+      const bar = document.getElementById('menuTitle');
+      const title = String(data.menuTitle ?? '').trim();
+      bar.querySelector('.page-title-text').textContent = title;
+      bar.style.visibility = title ? 'visible' : 'hidden';
+      document.documentElement.style.setProperty('--fixed-title-h', title ? '36px' : '0px');
+      document.title = title || '메뉴판';
+
+      const key = String(data.menuTitleBackground ?? '').trim().toLowerCase();
+      const half = String(data.menuTitleTranslucent).trim().toLowerCase() === 'true';
+      const rainbow = !!normalizeEffectClass(key);
+      bar.classList.toggle('e-colorshift', !!normalizeEffectClass(data.menuTitleTextEffect));
+      bar.classList.toggle('rainbow-bg', rainbow);
+      const ink = String(data.menuTitleTextEffect || '').trim().toLowerCase();
+      const inkColor = menuPalette.has(ink) ? menuPalette.get(ink)[0] : CSS.supports('color', ink) ? ink : '';
+      bar.querySelector('.page-title-text').style.color = inkColor;
+      bar.style.setProperty('--title-bg-alpha', half ? '0.5' : '1');
+      let [fill, border] = menuPalette.get(key) || menuPalette.get('pink');
+      if (rainbow || key === 'transparent') {
+        fill = border = 'transparent';
+      } else {
+        if (/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/.test(key)) {
+          fill = key.length === 4 ? '#' + [...key.slice(1)].map(c => c + c).join('') : key;
+          border = fill;
+        }
+        const rgb = fill.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+        fill = 'rgba(' + rgb.join(', ') + ', ' + (half ? 0.5 : 1) + ')';
+      }
+      bar.style.setProperty('background', fill, 'important');
+      bar.style.setProperty('border-color', border, 'important');
+    }
+
     function applySheetData(data) {
+      if (data.menuTitle === undefined && !hasRenderedData)
+        console.warn('GAS 배포 버전을 확인하세요. 타이틀 설정이 없습니다.');
+      applyMenuTitle(data);
       /* =========================
         스크롤 속도 적용
       ========================= */
 
+      const arrow = String(data.scrollDirection || '').replace(/[\uFE0E\uFE0F]/g, '').trim();
       const speedMissing = data.scrollSeconds == null;
       const requestedSeconds = speedMissing ? 60 : Number(data.scrollSeconds);
       const scrollSeconds = Number.isFinite(requestedSeconds) && requestedSeconds >= 0
         ? requestedSeconds : 60;
       scrollEnabled = scrollSeconds > 0;
+      track.classList.toggle('horizontal', scrollEnabled && (arrow === '➡' || arrow === '⬅'));
+      track.classList.toggle('reverse', scrollEnabled && (arrow === '⬇' || arrow === '➡'));
       document.documentElement.setAttribute('data-scroll-mode', scrollEnabled ? 'scroll' : 'static');
       const style = document.documentElement.style;
       // 0초 애니메이션 대신 일시정지하여 첫 화면을 유지한다.
@@ -879,7 +971,7 @@
       }
 
       /* =========================
-        PAGE_ICON_MAP 좌측 이미지 ON/OFF
+        단가 좌측 이미지 ON/OFF
       ========================= */
 
       if (data.pageIconEnabled && typeof data.pageIconEnabled === 'object') {
@@ -911,9 +1003,7 @@
     }
 
     function normalizeLineBreaks(value) {
-      return String(value ?? '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n');
+      return String(value ?? '').replace(/\r\n?/g, '\n');
     }
 
     function splitLines(value) {
@@ -921,7 +1011,7 @@
     }
 
     function makeTspans(
-      value,
+      lines,
       {
         x = 0,
         firstY = 24,
@@ -929,7 +1019,7 @@
       } = {}
     ) {
 
-      return splitLines(value)
+      return lines
         .map((line, index) => {
 
           const safeLine = esc(line);
@@ -968,14 +1058,7 @@
 
     /* 단가 */
     function makeNumberSVG(num, variant = 'blue', strike = false) {
-      const measured =
-        measureMultilineTextWidth(
-          num,
-          28,
-          NUMBER_FONT,
-          400
-        );
-
+      const measured = measureLines(splitLines(num), 28, NUMBER_FONT);
       const width = Math.max(
         58,
         measured + 20
@@ -1005,12 +1088,14 @@
         </svg>`;
     }
     /* 텍스트 */
+    // 오래된 측정값부터 제거한다. 필요하면 다시 측정한다.
+    const MAX_TEXT_WIDTHS = 2048;
     const textWidthCache = new Map();
     const measureContext = document.createElement('canvas').getContext('2d');
 
     function measureTextWidth(
       text,
-      fontSize = 28,
+      fontSize = 32,
       fontFamily = LABEL_FONT,
       fontWeight = 400
     ) {
@@ -1019,71 +1104,26 @@
       if (textWidthCache.has(key)) return textWidthCache.get(key);
       measureContext.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
       const width = Math.ceil(measureContext.measureText(text).width);
+      if (textWidthCache.size >= MAX_TEXT_WIDTHS) {
+        textWidthCache.delete(textWidthCache.keys().next().value);
+      }
       textWidthCache.set(key, width);
 
       return width;
     }
 
-      /* =========================
-        여러 줄 텍스트 너비 측정
-
-        구글시트 셀에 줄바꿈이 있으면
-        각 줄의 너비를 따로 측정한 후
-        가장 긴 줄의 너비를 반환
-      ========================= */
-
-      function measureMultilineTextWidth(
-        value,
-        fontSize = 28,
-        fontFamily = LABEL_FONT,
-        fontWeight = 400
-      ) {
-
-        /*
-          Windows 줄바꿈 \r\n,
-          단독 \r을 모두 \n으로 통일
-        */
-        const normalizedValue = String(value ?? '')
-          .replace(/\r\n/g, '\n')
-          .replace(/\r/g, '\n');
-
-        /*
-          줄바꿈을 기준으로 각 줄 분리
-        */
-        const lines = normalizedValue.split('\n');
-
-        /*
-          값이 없으면 너비 0 반환
-        */
-        if (!lines.length) {
-          return 0;
-        }
-
-        /*
-          각 줄의 너비를 측정하고
-          가장 큰 너비를 반환
-        */
-        return Math.max(
-          ...lines.map(line =>
-            measureTextWidth(
-              line || ' ',
-              fontSize,
-              fontFamily,
-              fontWeight
-            )
-          )
-        );
+    // 빈 줄도 한 칸으로 측정해 기존 SVG 폭을 유지한다.
+    function measureLines(lines, size, family, weight = 400) {
+      let widest = 0;
+      for (const line of lines) {
+        widest = Math.max(widest, measureTextWidth(line || ' ', size, family, weight));
       }
+      return widest;
+    }
 
     function makeLabelSVG(label, effect = '', strike = false) {
       const t = esc(label);
-      const measured =
-      measureMultilineTextWidth(
-        label,
-        28,
-        LABEL_FONT,
-        400
-      );
+      const measured = measureLines(splitLines(label), 30, LABEL_FONT);
       const w = Math.max(40, measured + 25);
       const strikeLine = strike
         ? `<line x1="15" y1="13" x2="${15 + measured}" y2="13" stroke="#ff5252" stroke-width="5" stroke-linecap="round" />`
@@ -1099,10 +1139,10 @@
           preserveAspectRatio="xMinYMid meet">
 
           <g transform="scale(1.0 1)">
-            <text x="15" y="22"
+            <text x="15" y="24"
               text-anchor="start"
               font-family="${LABEL_FONT}"
-              font-size="28"
+              font-size="30"
               font-weight="400"
               stroke="#000000"
               stroke-width="${STROKE}"
@@ -1121,52 +1161,14 @@
     ========================= */
 
     function makeFootnoteSVG(footnote) {
-
-      const normalizedFootnote =
-        normalizeLineBreaks(footnote);
-
-      const lines =
-        splitLines(normalizedFootnote);
-
-      const lineCount =
-        Math.max(1, lines.length);
-
+      const lines = splitLines(footnote);
       const fontSize = 22;
       const fontWeight = 300;
-
-      /*
-        각주 줄 사이의 간격
-        값을 키우면 줄 간격이 넓어짐
-      */
-      const lineHeight = 25;
-
-      /*
-        가장 긴 줄을 기준으로 SVG 너비 계산
-      */
-      const measured =
-        measureMultilineTextWidth(
-          normalizedFootnote,
-          fontSize,
-          FOOTNOTE_FONT,
-          fontWeight
-        );
-
-      /*
-        x=110 위치에서 글자가 시작하므로
-        왼쪽 공간을 포함하여 너비 계산
-      */
-      const width =
-        Math.max(150, measured + 125);
-
-      /*
-        1줄은 30px,
-        줄이 늘어날 때마다 lineHeight만큼 높이 추가
-      */
-      const height =
-        30 + (lineCount - 1) * lineHeight;
-
-      const ariaText =
-        esc(normalizedFootnote);
+      const lineHeight = 25; // 각주 줄 간격
+      const measured = measureLines(lines, fontSize, FOOTNOTE_FONT, fontWeight);
+      const width = Math.max(150, measured + 125);
+      const height = 30 + (lines.length - 1) * lineHeight;
+      const ariaText = esc(lines.join('\n'));
 
       return `
         <svg
@@ -1191,14 +1193,7 @@
               paint-order="stroke fill"
                 fill="#ffffff">
 
-              ${makeTspans(
-                normalizedFootnote,
-                {
-                  x: 100,
-                  firstY: 22,
-                  lineHeight: lineHeight
-                }
-              )}
+              ${makeTspans(lines, { x: 100, firstY: 22, lineHeight })}
 
             </text>
 
@@ -1206,79 +1201,39 @@
         </svg>`;
     }
     /* 숫자 좌측 하트 이미지 */
-    function makeNumberIcon(pageClass) {
+    // 단가 왼쪽에는 GAS가 전달한 이미지 주소만 사용
+    function makeNumberIcon(pageClass, src) {
+      if (PAGE_ICON_ENABLED_MAP[pageClass] === false) return '';
+      if (!src || !/^https?:\/\//i.test(src)) return '';
+      return `<img class="num-left-icon" src="${esc(src)}" alt="" referrerpolicy="no-referrer">`;
+    }
 
-      /*
-        PAGE_ICON_ENABLED_MAP 값이 false이면 숨김.
-        값이 없는 경우는 기존 HTML 호환을 위해 true로 처리.
-      */
-      const enabled = PAGE_ICON_ENABLED_MAP[pageClass] !== false;
-
-      if (!enabled) {
-        return '';
+    // 링크가 깨진 경우 단가와 시그명은 그대로 표시한다.
+    document.addEventListener('error', event => {
+      const img = event.target;
+      if (img instanceof HTMLImageElement && img.classList.contains('num-left-icon')) {
+        img.remove();
       }
+    }, true);
 
-      const src = PAGE_ICON_MAP[pageClass] || '';
+    const ICON_BASE_URL = '/overlaylist/icons/';
+    const ICON_LABELS = new Map([
+      ['new', 'NEW'],
+      ['best', 'BEST'],
+      ['warning', 'WARNING'],
+      ['rullet', 'RULLET'],
+      ['adult19', '19금']
+    ]);
 
-      return src ? `<img class="num-left-icon" src="${src}" alt="풍">` : '';
+    function makeIcon(type, className) {
+      const label = ICON_LABELS.get(type);
+      if (!label) return '';
+
+      return `<span class="${className}"><img src="${ICON_BASE_URL}${type}.svg" alt="${label}"></span>`;
     }
-
-    // 외부 SVG 파일을 이미지 태그로 출력
-    function makeExternalIcon(type) {
-      if (!ICON_LABELS.has(type)) return '';
-
-      return `<img
-        src="${ICON_BASE_URL}${type}.svg"
-        alt=""
-        aria-hidden="true"
-        draggable="false"
-      >`;
-    }
-
-    // 기존 호출부와 연결되도록 함수 이름 유지
-    function makeNewIconSVG() {
-      return makeExternalIcon('new');
-    }
-
-    function makeBestIconSVG() {
-      return makeExternalIcon('best');
-    }
-
-    function makeWarningIconSVG() {
-      return makeExternalIcon('warning');
-    }
-
-    function makeRulletIconSVG() {
-      return makeExternalIcon('rullet');
-    }
-
-    function makeAdult19IconSVG() {
-      return makeExternalIcon('adult19');
-    }
-
 
     function makeLabelIcon(type) {
-      if (type === 'new') {
-        return `<span class="label-icon" aria-label="NEW">${makeNewIconSVG()}</span>`;
-      }
-
-      if (type === 'best') {
-        return `<span class="label-icon" aria-label="BEST">${makeBestIconSVG()}</span>`;
-      }
-
-      if (type === 'rullet') {
-        return `<span class="label-icon" aria-label="RULLET">${makeRulletIconSVG()}</span>`;
-      }
-
-      if (type === 'warning') {
-        return `<span class="label-icon" aria-label="WARNING">${makeWarningIconSVG()}</span>`;
-      }
-
-      if (type === 'adult19') {
-        return `<span class="label-icon" aria-label="19금">${makeAdult19IconSVG()}</span>`;
-      }
-
-      return '';
+      return makeIcon(type, 'label-icon');
     }
 
     function normalizeEffectClass(effect = '') {
@@ -1293,52 +1248,13 @@
     }
 
     function makePageTitleIcon(type) {
-      const normalizedType = String(type || '')
-        .trim()
-        .toLowerCase();
-
-      const iconMap = {
-        new: {
-          label: 'NEW',
-          svg: makeNewIconSVG
-        },
-        best: {
-          label: 'BEST',
-          svg: makeBestIconSVG
-        },
-        rullet: {
-          label: 'RULLET',
-          svg: makeRulletIconSVG
-        },
-        warning: {
-          label: 'WARNING',
-          svg: makeWarningIconSVG
-        },
-        adult19: {
-          label: '19금',
-          svg: makeAdult19IconSVG
-        }
-      };
-
-      const icon = iconMap[normalizedType];
-
-      if (!icon) {
-        return '';
-      }
-
-      return `
-        <span
-          class="page-title-icon"
-          aria-label="${icon.label}">
-          ${icon.svg()}
-        </span>
-      `;
+      const normalizedType = String(type || '').trim().toLowerCase();
+      return makeIcon(normalizedType, 'page-title-icon');
     }
-
 
     /* 테이블 */
     function makeTable(rows, pageClass = '') {
-      const bodyHTML = rows.map(([num, label, iconType = '', footnote = '', effect = '', rowColor = 'blue', strikeValue = false]) => {
+      const bodyHTML = rows.map(([num, label, iconType = '', footnote = '', effect = '', rowColor = 'blue', strikeValue = false, itemUrl = null]) => {
         const safeNum = String(num ?? '').trim();
         const safeLabel = String(label ?? '').trim();
         const safeFootnote = String(footnote ?? '').trim();
@@ -1364,7 +1280,7 @@
                 safeNum
                   ? `
                     <div class="num-wrap">
-                      ${makeNumberIcon(pageClass)}
+                      ${makeNumberIcon(pageClass, itemUrl)}
                       ${makeNumberSVG(safeNum, rowColor, strike)}
                     </div>
                   `
@@ -1426,7 +1342,7 @@
 
       const titleHTML = titleVisible
         ? `
-          <div class="page-title ${titleClass} ${categoryEffectClass}">
+          <div class="page-title ${esc(titleClass)} ${categoryEffectClass}">
             <span class="page-title-text">${safeTitle}</span>
             ${makePageTitleIcon(categoryIcon)}
           </div>
@@ -1434,13 +1350,29 @@
         : '';
 
       return `
-        <div class="page ${pageClass}" data-page="${pageClass}">
+        <div class="page ${esc(pageClass)}" data-page="${esc(pageClass)}">
           ${titleHTML}
           ${makeTable(rows, pageClass)}
         </div>`;
     }
 
-    // 각 페이지를 한 번만 생성하고 고정/스크롤 영역에 직접 배치한다.
+    const PAGE_GAP_HTML = '<div class="page-gap" aria-hidden="true"></div>';
+    const previousSections = new WeakMap();
+
+    // 배치가 같으면 변경된 페이지만 교체한다. 각 항목은 하나의 루트 요소다.
+    function updateSection(container, parts, layout) {
+      const previous = previousSections.get(container);
+      if (!previous || previous.layout !== layout ||
+          previous.parts.length !== parts.length || container.childElementCount !== parts.length) {
+        container.innerHTML = parts.join('');
+      } else {
+        parts.forEach((html, index) => {
+          if (previous.parts[index] !== html) container.children[index].outerHTML = html.trim();
+        });
+      }
+      previousSections.set(container, { parts, layout });
+    }
+
     function renderPages() {
       const pages = new Map();
       for (const [key, page] of Object.entries(PAGE_DATA)) {
@@ -1451,10 +1383,13 @@
       }
       // 정지 모드: 고정 페이지도 시트 순서로 합치고 반복 복제를 만들지 않는다.
       if (!scrollEnabled) {
-        sequenceA.innerHTML = Array.from(pages.values()).join(
-          '<div class="page-gap" aria-hidden="true"></div>'
-        );
-        sequenceB.innerHTML = '';
+        const items = [];
+        for (const html of pages.values()) {
+          if (items.length) items.push(PAGE_GAP_HTML);
+          items.push(html);
+        }
+        updateSection(sequenceA, items, 'static');
+        updateSection(sequenceB, [], 'static');
         sequenceB.style.display = 'none';
         fixedTopPage.innerHTML = '';
         fixedBottomPage.innerHTML = '';
@@ -1469,9 +1404,12 @@
       track.style.animation = '';
       track.style.transform = '';
       const fixedKeys = new Set(FIXED_PAGE_KEYS);
+      const horizontal = track.classList.contains('horizontal');
       const scrolling = [];
       for (const [key, html] of pages) {
-        if (!fixedKeys.has(key)) scrolling.push(html, '<div class="page-gap" aria-hidden="true"></div>');
+        if (fixedKeys.has(key)) continue;
+        scrolling.push(html);
+        if (!horizontal) scrolling.push(PAGE_GAP_HTML);
       }
       const top = [];
       const bottom = [];
@@ -1480,33 +1418,32 @@
         const position = String(FIXED_PAGE_POSITION_MAP[key] || 'bottom').trim().toLowerCase();
         (position === '상단' || position === 'top' ? top : bottom).push(pages.get(key));
       }
-      const html = scrolling.join('');
-      sequenceA.innerHTML = html;
-      sequenceB.innerHTML = html;
+      if (horizontal) {
+        const count = scrolling.length || 1;
+        track.style.setProperty('--strip-width', (count * 100) + '%');
+        track.style.setProperty('--panel-width', (100 / count) + '%');
+      }
+      const layout = track.className;
+      updateSection(sequenceA, scrolling, layout);
+      updateSection(sequenceB, scrolling, layout);
       fixedTopPage.innerHTML = top.join('');
       fixedBottomPage.innerHTML = bottom.join('');
       fixedTopPage.style.display = top.length ? 'block' : 'none';
       fixedBottomPage.style.display = bottom.length ? 'block' : 'none';
-      track.style.animationPlayState = scrollEnabled && scrolling.length ? 'running' : 'paused';
+      track.style.animationPlayState = scrolling.length ? 'running' : 'paused';
     }
 
     function applyWaveToFixedTitle() {
 
       if (!FIXED_PAGE_KEYS.length) return;
 
-      const containers = [
-        document.getElementById('fixedTopPage'),
-        document.getElementById('fixedBottomPage')
-      ];
-
-      containers.forEach(fixedContainer => {
+      [fixedTopPage, fixedBottomPage].forEach(fixedContainer => {
 
         if (!fixedContainer) return;
 
         const titles = fixedContainer.querySelectorAll('.page-title-text');
 
         titles.forEach(titleEl => {
-
           const text = titleEl.textContent.trim();
 
           titleEl.innerHTML = Array.from(text).map((c, i) =>
@@ -1523,30 +1460,20 @@
 
       const scale = getScale();
 
-      const fixedTop = document.getElementById('fixedTopPage');
-      const fixedBottom = document.getElementById('fixedBottomPage');
-
-      let topH = 0;
-      let bottomH = 0;
-
-      if (fixedTop && fixedTop.innerHTML.trim()) {
-        topH = Math.ceil(
-          fixedTop.getBoundingClientRect().height / scale
-        ) + 12;
-      }
-
-      if (fixedBottom && fixedBottom.innerHTML.trim()) {
-        bottomH = Math.ceil(
-          fixedBottom.getBoundingClientRect().height / scale
-        ) + 12;
-      }
-
       const style = document.documentElement.style;
-      for (const [name, value] of [['--fixed-top-page-h', `${topH}px`], ['--fixed-bottom-page-h', `${bottomH}px`]]) {
+      for (const [name, element] of [
+        ['--fixed-top-page-h', fixedTopPage],
+        ['--fixed-bottom-page-h', fixedBottomPage]
+      ]) {
+        const height = element.childElementCount
+          ? Math.ceil(element.getBoundingClientRect().height / scale) + 12 : 0;
+        const value = height + 'px';
         if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
       }
     }
 
+
+    const viewport = document.querySelector('.viewport');
     const sequenceA = document.getElementById('sequenceA');
     const sequenceB = document.getElementById('sequenceB');
     const fixedTopPage = document.getElementById('fixedTopPage');
@@ -1573,7 +1500,7 @@
     // 설정 배율을 유지하되, 목록이 넘칠 때만 한 화면에 들어가도록 축소한다.
     // offset/scroll 크기는 transform의 영향을 받지 않아 반복 측정해도 누적 축소되지 않는다.
     function fitStaticPage() {
-      const viewport = document.querySelector('.viewport');
+
       const width = Math.max(sequenceA.offsetWidth, sequenceA.scrollWidth);
       const height = Math.max(sequenceA.offsetHeight, sequenceA.scrollHeight);
       const ratio = Math.min(1,
@@ -1586,6 +1513,18 @@
     }
 
     function updateLoopHeight() {
+      if (track.classList.contains('horizontal')) {
+        const available = track.parentElement.clientHeight;
+        const ratios = Array.from(sequenceA.children, p =>
+          Math.min(1, available / Math.max(1, p.scrollHeight)));
+        for (const seq of [sequenceA, sequenceB]) {
+          Array.from(seq.children).forEach((p,i) => {
+            const nextScale = 'scale(' + ratios[i] + ')';
+            if (p.style.transform !== nextScale) p.style.transform = nextScale;
+          });
+        }
+        return;
+      }
       const height = Math.ceil(sequenceA.getBoundingClientRect().height / getScale());
       const value = `${height}px`;
       const style = document.documentElement.style;
@@ -1596,18 +1535,31 @@
 
     function redrawWithNewData(data, force = false) {
       const signature = signatureOf(data);
+
       if (!force && signature === lastDataSignature) {
         if (hasRenderedData) showLoadNotice('');
         return false;
       }
+
       applySheetData(data);
       renderPages();
       applyWaveToFixedTitle();
       scheduleLayout();
+
       lastDataSignature = signature;
       saveLastGood(data);
-      hasRenderedData = sequenceA.childElementCount > 0 || fixedTopPage.childElementCount > 0 || fixedBottomPage.childElementCount > 0;
-      showLoadNotice(hasRenderedData ? '' : '표시할 메뉴가 없습니다. DATA 항목과 사용 설정을 확인하세요.');
+
+      hasRenderedData =
+        sequenceA.childElementCount > 0 ||
+        fixedTopPage.childElementCount > 0 ||
+        fixedBottomPage.childElementCount > 0;
+
+      showLoadNotice(
+        hasRenderedData
+          ? ''
+          : '표시할 메뉴가 없습니다. DATA A열과 사용 여부 ' + (data.useColumn || 'L/M') + '열을 확인하세요.'
+      );
+
       return true;
     }
 
@@ -1645,7 +1597,11 @@
         if (locked !== editMode) controlGeneration++;
         editMode = locked;
         stateInitialized = true;
-        if (editMode && !hasRenderedData) showLoadNotice('수정모드입니다. CODE!L1 체크를 해제하면 메뉴를 불러옵니다.');
+        if (editMode && !hasRenderedData) {
+          showLoadNotice(
+            '수정모드입니다. CODE!L1 체크를 해제하면 메뉴를 불러옵니다.'
+          );
+        }
         if (!editMode && (wasEditing || Date.now() - lastDataCheckAt >= DATA_POLL_MS)) {
           await refreshData();
         }
@@ -1659,32 +1615,55 @@
     }
 
     async function init() {
-      // 폰트/캐시/첫 요청이 실패해도 주기적인 제어 확인은 계속된다.
+      // 초기 요청이나 캐시 표시가 실패해도 재시도할 수 있도록 먼저 시작한다.
       setInterval(pollControl, CONTROL_POLL_MS);
+
       showLoadNotice('메뉴 데이터를 불러오는 중입니다.');
+
       const cached = getLastGood();
+
       if (cached) {
-        try { redrawWithNewData(cached, true); }
-        catch (error) { reportLoadError('저장된 메뉴 표시 실패', error); }
+        try {
+          redrawWithNewData(cached, true);
+        } catch (error) {
+          reportLoadError('저장된 메뉴 표시 실패', error);
+        }
       }
+
+      // 폰트 로딩을 기다리느라 데이터 요청이 멈추지 않도록 한다.
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
           textWidthCache.clear();
-          if (hasRenderedData) { renderPages(); applyWaveToFixedTitle(); }
+
+          if (hasRenderedData) {
+            renderPages();
+            applyWaveToFixedTitle();
+          }
+
           scheduleLayout();
-        }).catch(error => console.warn('폰트 확인 실패:', error));
+        }).catch(error => {
+          console.warn('폰트 확인 또는 재배치 실패:', error);
+        });
       }
+
       if (typeof ResizeObserver === 'function') {
         const observer = new ResizeObserver(scheduleLayout);
-        [sequenceA, fixedTopPage, fixedBottomPage].forEach(el => observer.observe(el));
+
+        [sequenceA, fixedTopPage, fixedBottomPage].forEach(el => {
+          observer.observe(el);
+        });
       }
+
       sequenceA.addEventListener('load', scheduleLayout, true);
       window.addEventListener('resize', scheduleLayout);
+
       scheduleLayout();
       await pollControl();
     }
 
-    init().catch(error => console.error('빠루 메뉴판 초기화 실패:', error));
+    init().catch(error => {
+      reportLoadError('메뉴판 초기화 실패', error);
+    });
 
   </script>
 </body>
