@@ -1,0 +1,224 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<title>숲 채팅 변환기</title>
+<style>
+body{background:#f1f5fa;color:#172a40;font:14px/1.6 Arial,sans-serif;margin:16px auto;max-width:1050px;padding:0 12px}
+main{display:grid;grid-template-columns:1fr 1.15fr;gap:14px}section{background:white;border-radius:15px;padding:16px;min-width:0}
+h3{margin:0 0 10px}button,select,input,textarea{font:inherit;border:1px solid #ccd6e4;border-radius:7px;padding:5px;background:white;color:inherit}
+button{cursor:pointer;padding:6px 10px;margin:3px}button:hover{border-color:#1f64cc}b button{background:#185bc0;color:white}
+textarea{box-sizing:border-box;width:100%;display:block;margin:8px 0;white-space:pre}
+label{display:inline-block;margin:4px}input[type=number]{width:60px}
+.chat{font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Arial,sans-serif,helvetica;font-weight:600;text-rendering:optimizeSpeed;word-break:break-all}
+#view{background:#0c0d0f;color:#e2e4e9;padding:16px 20px;border-radius:10px;white-space:pre-line}
+#probe{position:fixed;visibility:hidden;white-space:pre;width:max-content;left:-10000px}
+small{color:#51647c}#note,#warn{color:#aa420d}summary{cursor:pointer} @media(max-width:740px){main{display:block}}
+#layout{border:1px solid #ccdaee;border-radius:12px;margin:10px 0;padding:10px;background:#f6faff}
+.adjust{display:grid;grid-template-columns:1fr auto 72px auto;align-items:center}
+.adjust input[type=range]{grid-column:1/-1;width:98%;padding:0;accent-color:#205ac8}
+.adjust input[type=number]{text-align:center}
+#view{position:relative;overflow:hidden}
+#view.guided:before,#view.guided:after{content:"";position:absolute;top:0;bottom:0;left:var(--edge);border-left:1px dashed #64b5ff;pointer-events:none}
+#view.guided:after{left:var(--start);border-color:#4ee7a3}
+#bounds{font-weight:bold;color:#185bc0}
+#excess{color:#ad3131}.over{color:#ff7979}
+</style>
+<main><section><h3>01　구글시트 원본</h3>
+<button id="read">선택 영역 불러오기</button><button id="demo">예제</button>
+<textarea id="src" rows="8" placeholder="시트에서 복사한 2열 이상의 데이터를 붙여 넣으세요."></textarea>
+<div id="opts">
+<label>미리보기 <select id="level"></select></label>
+<label>최적화 <select id="mode"><option>전체 단계</option><option>선택 단계</option></select></label>
+<label>공백 <select id="cost"><option>균형</option><option>정밀도 우선</option><option>용량 우선</option></select></label>
+<div id="layout"><strong>열 배치 · v1.1</strong>
+<select id="placement"><option value="auto">자동 너비</option><option value="fixed">2열 시작 위치 직접 지정</option></select>
+<div id="adjustments"></div>
+<small>본문 왼쪽 기준 · 1단계 px<br>2열 시작 = 1열 너비 + 간격. 시작 위치를 바꾸면 1열 너비가 조정됩니다.</small>
+<br><label><input id="guides" type="checkbox" checked>미리보기 기준선</label>
+</div>
+<label>창 너비 <input id="width" type="number" min="100" value="390"> px</label>
+<label>분할 기준 <input id="limit" type="number" min="0" value="256"> B</label>
+<br><small>256B는 임시값입니다. 0을 입력하면 분할하지 않습니다.</small><br>
+<fieldset style="border:1px solid #ccd6e4;border-radius:8px"><legend>모바일 2열 배치</legend>
+<label><input type="checkbox" id="splitLong">너비 초과 시 각 항목을 한 행씩 표시</label>
+<br><label>본문 폭 추정 <input type="number" min="1" step="0.5" id="mobile" value="17.5"> em</label>
+<br><small>끄면 2열을 유지합니다. 원본에서 직접 ...로 줄일 수 있습니다. 자동 생략은 하지 않습니다.</small><div id="report" style="color:#a44216"></div></fieldset>
+<label><input id="head" type="checkbox" checked>첫 행 제목</label>
+<label><input id="star" type="checkbox">⭐️ → ⭐ 간소화</label>
+</div><b><button id="go">다시 변환</button></b><div id="note"></div><label id="manual" style="display:none">Pretendard-SemiBold 파일 직접 선택<input type="file" id="fontfile" accept=".otf,.ttf,.woff2,.woff"></label>
+</section><section><h3>02　숲 미리보기</h3>
+<div id="bounds"></div><small>파랑 · 1열 끝　초록 · 2열 시작　빨강 · 1열 초과</small><div id="excess"></div>
+<div style="overflow:auto"><div id="view" class="chat"></div></div>
+<div id="warn"></div><small id="stats"></small>
+<h3 style="margin-top:14px">03　위플봇 등록용</h3>
+<div id="out"></div><button id="all">분할 전 전체 복사</button>
+<details><summary>행별 너비 · 정렬 오차 · 복사</summary><div id="rows"></div></details>
+<div id="status" role="status"></div></section></main>
+<span class="chat" id="probe"></span>
+<script>
+const $=id=>document.getElementById(id), sizes=[13,14,16,18,20,22,24,26], heights=[20,22,25,27,30,35,35,37],
+bytes=s=>new TextEncoder().encode(s).length, spaces=[...'\u2003\u3000\u2002\u2004\u2005\u00a0\u2006\u2009\u200a'];
+sizes.forEach((s,i)=>$('level').add(new Option((i+1)+'단계 · '+s+'/'+heights[i]+'px',i)));
+const fields=['firstPx','gap','secondPx'];
+$('adjustments').innerHTML=fields.map((key,n)=>'<div class="adjust" id="'+key+'Box"><label for="'+key+'">'+['1열 너비','열 간격','2열 시작'][n]+'</label><button type="button" id="'+key+'Minus">−1</button><input type="number" min="0" max="1200" id="'+key+'" value="'+[120,10,130][n]+'"><button type="button" id="'+key+'Plus">+1</button><input aria-label="'+['1열 너비','열 간격','2열 시작'][n]+' 슬라이더" type="range" min="0" max="400" id="'+key+'Bar"></div>').join('');
+const opts=[...document.querySelectorAll('#opts input:not([type=range]),#opts select')];
+for(const e of opts)try{let v=localStorage.getItem('soop1_'+e.id);if(v!==null)e[e.type==='checkbox'?'checked':'value']=JSON.parse(v)}catch{}
+function style(el,i){el.style.fontSize=sizes[i]+'px';el.style.lineHeight=heights[i]+'px'}
+let cache=new Map(), result='';
+function measure(t,i){
+ const k=i+'|'+t;if(cache.has(k))return cache.get(k);
+ const p=$('probe');style(p,i);p.textContent=t;
+ const w=p.getBoundingClientRect().width;cache.set(k,w);return w;
+}
+function copy(s,el){
+ const fallback=()=>{let a=el||document.createElement('textarea');if(!el){a.value=s;$('status').after(a)}
+ a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}
+ $('status').textContent=ok?'복사 완료':'선택한 내용을 Ctrl+C로 복사하세요.';if(ok&&!el)a.remove()};
+ try{navigator.clipboard.writeText(s).then(()=>$('status').textContent='복사 완료',fallback)}catch{fallback()}
+}
+function sync(key,commit){
+ const fixed=$('placement').value==='fixed';
+ let space=Math.max(0,Math.min(1200,+$('gap').value||0));
+ let first=Math.max(0,Math.min(1200-space,+$('firstPx').value||0));
+ if(key==='secondPx'){
+  const start=Math.min(1200,Math.max(0,+$('secondPx').value||0));
+  space=Math.min(start,space);first=start-space
+ }
+ fields.forEach((k,n)=>{
+  const v=[first,space,first+space][n];
+  if(commit||key!==k||+$(k).value!==v)$(k).value=v;
+  $(k+'Bar').max=Math.max(n===1?80:400,Math.ceil(v));$(k+'Bar').value=v;
+  $(k+'Box').style.display=fixed||n===1?'grid':'none'
+ })
+}
+function run(){
+ const fixed=$('placement').value==='fixed',exceeded=new Set();
+ const origin=+$('firstPx').value;
+ let end=fixed?origin:0;
+ cache.clear();$('status').textContent='';
+ for(const e of opts)try{localStorage.setItem('soop1_'+e.id,JSON.stringify(e.type==='checkbox'?e.checked:e.value))}catch{}
+ const i=+$('level').value, ids=$('mode').selectedIndex?[i]:sizes.map((_,j)=>j),
+ gap=Math.max(0,+$('gap').value), limit=Math.max(0,+$('limit').value), width=Math.max(100,+$('width').value)-40,
+ penalty=[.055,.0001,.23][$('cost').selectedIndex];
+ let data=$('src').value.replace(/\n+$/,'').split('\n').map(line=>{
+ let a=line.split('\t').map(t=>t.trim().replace(/ +/g,' ').replace(/⭐️/g,$('star').checked?'⭐':'⭐️'));
+ while(a.length>1&&!a.at(-1))a.pop();return a});
+ if($('head').checked)data[0]=[data[0].filter(Boolean).join(' ')];
+ let starts=data.map(()=>''), errors=data.map(()=>0), cols=Math.max(...data.map(a=>a.length));
+ const sw=spaces.map(c=>ids.map(j=>measure('A'+c+'A',j)-measure('AA',j)));
+ for(let col=0;col<cols;col++){
+ const pending=[];
+ data.forEach((a,r)=>{if(col<a.length)starts[r]+=a[col];if(col+1<a.length)pending.push(r)});
+ if(!pending.length)break;
+ if(col===0&&!fixed)end=Math.max(...pending.map(r=>measure(starts[r],i)))*13/sizes[i];
+ const target=ids.map(j=>col===0&&fixed?(origin+gap)*sizes[j]/13:Math.max(...pending.map(r=>measure(starts[r],j)))+gap*sizes[j]/13);
+ for(const r of pending){
+ if(col===0&&fixed&&measure(starts[r],i)>origin*sizes[i]/13+0.01)exceeded.add(r);
+ const need=ids.map((j,k)=>target[k]-measure(starts[r],j));
+ const score=(v,b)=>Math.max(...v.map((x,k)=>Math.abs(x-need[k])))+penalty*b;
+ let best={v:need.map(()=>0),s:'',b:0,last:0,score:Infinity};
+ let count=Math.max(0,Math.floor(Math.min(...need.map((x,k)=>x/Math.max(1,sw[0][k]))))-1);
+ best.s=spaces[0].repeat(count);best.b=count*3;best.v=sw[0].map(x=>x*count);
+ let beam=[best];
+ for(let n=0;n<9;n++){
+ let next=[];
+ for(const a of beam)for(let m=a.last;m<spaces.length;m++){
+ const v=a.v.map((x,k)=>x+sw[m][k]),b=a.b+(m===5?2:3);
+ const q={v,b,last:m,s:a.s+spaces[m],score:score(v,b)};
+ if(q.score<best.score)best=q;
+ if(v.some((x,k)=>x<need[k]))next.push(q)
+ }
+ beam=next.sort((a,b)=>a.score-b.score).slice(0,40)
+ }
+ starts[r]+=best.s;
+ errors[r]=Math.max(errors[r],Math.abs(measure(starts[r],i)-target[ids.indexOf(i)]));
+ }
+ }
+ const mobileWidth=Math.max(1,+$('mobile').value||17.5)*14;
+ const marks=new Map();const overflow=[],separate=[],lines=[],errs=[];
+ starts.forEach((line,r)=>{
+  const pair=data[r].length===2 && data[r].every(Boolean);
+  const tooWide=pair && measure(line,1)>mobileWidth;
+  if(tooWide)overflow.push(r+1);
+  if(exceeded.has(r))marks.set(lines.length,data[r][0]);
+  if(tooWide && $('splitLong').checked){
+   lines.push(...data[r]);errs.push(0,0);
+  }else{lines.push(line);errs.push(errors[r])}
+  if(data[r].some(t=>measure(t,1)>mobileWidth))separate.push(r+1);
+ });
+ $('report').textContent=(overflow.length?('입력 '+overflow.join(', ')+'행 '+($('splitLong').checked?'분리됨':'너비 초과 예상 · 2열 유지')):'2열 초과 예상 없음')+(separate.length?' / 단독으로도 긴 항목이 있는 행 '+separate.join(', '):'');
+ starts=lines;errors=errs;
+ result=starts.join('\n');style($('view'),i);$('view').style.width=width+'px';const view=$('view'),edge=end*sizes[i]/13,start=(end+gap)*sizes[i]/13;
+ view.className='chat'+($('guides').checked?' guided':'');
+ view.style.setProperty('--edge',(20+edge)+'px');view.style.setProperty('--start',(20+start)+'px');
+ $('bounds').textContent=(i+1)+'단계 · 1열 끝 '+edge.toFixed(1)+'px · 2열 시작 '+start.toFixed(1)+'px';
+ $('excess').textContent=(start>=width?'2열 시작점이 본문 폭을 벗어납니다. ':'')+(exceeded.size?'입력 '+Array.from(exceeded,r=>r+1).join(', ')+'행 너비 초과 · 원문 유지, 간격이 좁아지거나 2열이 밀릴 수 있습니다.':'');
+ view.replaceChildren();
+ starts.forEach((t,r)=>{
+  if(r)view.append('\n');
+  if(marks.has(r)){
+   const el=document.createElement('span');el.className='over';el.textContent=marks.get(r);view.append(el,t.slice(el.textContent.length))
+  }else view.append(t)
+ });
+ const wrap=sizes.map((_,j)=>starts.some(t=>measure(t,j)>width)?j+1:0).filter(Boolean);
+ $('warn').textContent=(wrap.length?'줄바꿈 예상 단계 '+wrap.join(', ')+' · ':'')+(limit&&starts.some(t=>bytes(t)>limit)?'한 행이 분할 기준을 넘습니다. 직접 줄여 주세요.':'');
+ $('stats').textContent=[...result].length+'자 · UTF-16 '+result.length+' · UTF-8 '+bytes(result)+' B · 최대 오차 '+Math.max(...errors).toFixed(2)+'px';
+ let groups=[],g=[];
+ for(const t of starts){if(limit&&g.length&&bytes([...g,t].join('\n'))>limit){groups.push(g.join('\n'));g=[]}g.push(t)}
+ groups.push(g.join('\n'));$('out').replaceChildren();$('rows').replaceChildren();
+ groups.forEach((s,n)=>{let a=document.createElement('textarea'),b=document.createElement('button');a.readOnly=true;a.value=s;a.rows=Math.min(8,s.split('\n').length);
+ b.textContent=(n+1)+' / '+groups.length+' 복사 · '+bytes(s)+' B';b.onclick=()=>copy(s,a);$('out').append(b,a)});
+ starts.forEach((s,r)=>{let b=document.createElement('button');b.textContent=(r+1)+'행 '+measure(s,i).toFixed(1)+'px · 오차 '+errors[r].toFixed(2)+'px · 복사';b.onclick=()=>copy(s);$('rows').append(b)});
+}
+$('all').onclick=()=>copy(result);
+$('demo').onclick=()=>{$('src').value='⭐️캠리⭐️\n⭐️10 OVERDRIVE\t⭐️22 달콤한너\n⭐️30 먀오먀오\t⭐️33 귀싱꿍꼬또🆕\n⭐️40 고양이소리\t⭐️41 모찌송\n⭐️42 키세스\t⭐️43 유유\n⭐️44 너뿐이야\t⭐️45 제일납작해\n⭐️46 니가좋아';run()};
+$('read').onclick=()=>google.script.run.withFailureHandler(e=>$('status').textContent=e.message).withSuccessHandler(a=>{$('src').value=a.map(row=>row.map(t=>t.replace(/[\r\n\t]+/g,' ')).join('\t')).join('\n');run()}).soopRows();
+sync('',true);
+fields.forEach(k=>{
+ const apply=v=>{$(k).value=v;sync(k,true);run()};
+ $(k+'Minus').onclick=()=>apply(+$(k).value-1);
+ $(k+'Plus').onclick=()=>apply(+$(k).value+1);
+ $(k+'Bar').oninput=e=>apply(e.target.value);
+ $(k).oninput=()=>{sync(k,false);run()}
+});
+$('opts').onchange=e=>{sync(e.target.id,true);run()};$('go').onclick=run;$('src').oninput=run;
+if(window.google?.script?.run)$('read').click();else{$('read').disabled=true;$('demo').click()}
+$('note').textContent='Pretendard 확인 중…';
+function ready(source){
+ $('note').style.color='#087653';
+ $('note').textContent='Pretendard SemiBold (600) 적용 완료 · '+source;
+ $('manual').style.display='none';run()
+}
+async function useFace(src){
+ const face=await new FontFace('Pretendard',src,{weight:'600'}).load();
+ document.fonts.add(face);
+}
+async function initFont(){
+ try{await useFace('local("Pretendard SemiBold"),local("Pretendard-SemiBold")')}
+ catch{
+ for(const [name,href] of [
+ ['cdnjs','https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.min.css'],
+ ['jsDelivr','https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css'],
+ ['UNPKG','https://unpkg.com/pretendard@1.3.9/dist/web/static/pretendard.css']]){
+ const link=document.createElement('link');link.rel='stylesheet';link.href=href;
+ $('note').textContent=name+' 글꼴 확인 중…';
+ let timer;
+ try{
+ const css=new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject;document.head.append(link)});
+ const faces=await Promise.race([css.then(()=>document.fonts.load('600 13px Pretendard','숲 가나다 ABC 123')),new Promise((_,reject)=>{timer=setTimeout(reject,8000)})]);
+ if(!faces.some(f=>f.weight==='600'&&f.status==='loaded'))throw Error('600');
+ }catch(e){link.remove();continue}finally{clearTimeout(timer)}
+ return ready(name)
+ }
+ $('note').textContent='대체 글꼴 사용 중 · 아래에서 SemiBold 파일을 선택하세요.';
+ $('manual').style.display='block';run();return
+ }
+ ready('PC 설치 글꼴')
+}
+$('fontfile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(!/^Pretendard[- ]SemiBold[.](otf|ttf|woff2?)$/i.test(file.name)){
+ $('note').textContent='Pretendard-SemiBold 원본 파일을 선택하세요.';return}
+ try{await useFace(await file.arrayBuffer())}catch{$('note').textContent='글꼴 파일 읽기 실패';return}
+ ready(file.name)
+};
+initFont();
+</script></html>
