@@ -1079,7 +1079,7 @@ function fetchJson(mode = 'data') {
             text-anchor="start"
             font-family="${NUMBER_FONT}"
             font-size="28"
-            font-weight="400"
+            font-weight="200"
             stroke="#000000"
             stroke-width="${STROKE}"
             stroke-linejoin="round"
@@ -1099,7 +1099,7 @@ function fetchJson(mode = 'data') {
       text,
       fontSize = 32,
       fontFamily = LABEL_FONT,
-      fontWeight = 400
+      fontWeight = 200
     ) {
 
       const key = JSON.stringify([text, fontSize, fontFamily, fontWeight]);
@@ -1145,7 +1145,7 @@ function fetchJson(mode = 'data') {
               text-anchor="start"
               font-family="${LABEL_FONT}"
               font-size="30"
-              font-weight="400"
+              font-weight="200"
               stroke="#000000"
               stroke-width="${STROKE}"
               stroke-linejoin="round"
@@ -1165,7 +1165,7 @@ function fetchJson(mode = 'data') {
     function makeFootnoteSVG(footnote) {
       const lines = splitLines(footnote);
       const fontSize = 22;
-      const fontWeight = 300;
+      const fontWeight = 200;
       const lineHeight = 25; // 각주 줄 간격
       const measured = measureLines(lines, fontSize, FOOTNOTE_FONT, fontWeight);
       const width = Math.max(150, measured + 125);
