@@ -15,6 +15,26 @@ function doGet(e) {
   }
 }
 
+// img!A 목록명 → C 이미지 주소. 중복 목록명은 첫 행 우선.
+function menuImageMap_(ss, text) {
+  const map = new Map();
+  const sheet = ss.getSheetByName('img');
+  if (!sheet) return map;
+  const count = sheet.getLastRow() - 1;
+  if (count < 1) return map;
+  const rows = sheet.getRange(2, 1, count, 3).getDisplayValues();
+  const links = rows.some(([name,,url]) => text(name) && !/^https?:\/\//i.test(text(url)))
+    ? sheet.getRange(2, 3, count, 1).getRichTextValues() : null;
+  rows.forEach(([name,,url], i) => {
+    const key = text(name);
+    if (!key || map.has(key)) return;
+    const rich = links && links[i][0];
+    const src = text((rich && rich.getLinkUrl()) || url);
+    map.set(key, /^https?:\/\/[^\s<>"']+$/i.test(src) ? src : '');
+  });
+  return map;
+}
+
 function menuApiData_(mode) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('연결된 스프레드시트를 찾을 수 없습니다.');
@@ -28,7 +48,6 @@ function menuApiData_(mode) {
   if (mode === 'status') return {schema, editMode};
   if (editMode) return {schema, editMode, locked:true};
 
-  // A1 제목, B1 배경색, C1 반투명 설정을 읽고 기존 C열 기준 인덱스를 유지한다.
   const range = codeSheet.getRange('A1:Z12');
   const shown = range.getDisplayValues();
   const config = range.getValues().map(row => row.slice(2));
@@ -36,11 +55,12 @@ function menuApiData_(mode) {
   const arrow = text(display[23]).replace(/[\uFE0E\uFE0F]/g, '');
   const result = {
     schema, editMode,
-    menuTitle: shown[0][0], // A1의 줄바꿈과 앞뒤 공백 유지
-    menuTitleDirection: text(shown[0][9]), // J1, 공백이면 정지
+    menuTitle: shown[0][0],
+    menuTitleSpeed: text(shown[0][8]),
+    menuTitleDirection: text(shown[0][9]),
     menuTitleBackground: text(shown[0][1]),
-    menuTitleTextEffect: text(shown[0][3]), // CODE!D1
-    menuTitleTranslucent: checked(config[0][0]), // CODE!C1
+    menuTitleTextEffect: text(shown[0][3]),
+    menuTitleTranslucent: checked(config[0][0]),
     scrollDirection: ['⬆','⬇','➡','⬅'].includes(arrow) ? arrow + '\uFE0F' : '⬆️',
     fixedPages: [],
     fixedPagePositions: Object.create(null),
@@ -62,8 +82,6 @@ function menuApiData_(mode) {
       : numberValue(config[0][i]);
     return Number.isFinite(raw) && raw > 0 && raw <= 100 ? raw : 85;
   }
-
-  // N1 시간, R1 배율, U1과 W1 고정 영역 너비
   const speed = numberValue(config[0][11]);
   result.scrollSeconds = !text(config[0][11]) || speed === 0 ? 0
     : Number.isFinite(speed) && speed > 0 ? speed : 60;
@@ -75,7 +93,6 @@ function menuApiData_(mode) {
   result.fixedTopWidthPercent = percentValue(18);
   result.fixedBottomWidthPercent = percentValue(20);
 
-  // C3:Z3 페이지 키
   for (let i = 0; i < config[2].length; i++) {
     const key = text(config[2][i]);
     if (!key) continue;
@@ -93,10 +110,11 @@ function menuApiData_(mode) {
   const dataSheet = ss.getSheetByName('DATA');
   if (!dataSheet) throw new Error('DATA 시트를 찾을 수 없습니다.');
   const values = dataSheet.getDataRange().getValues();
+  let images;
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
     const key = text(row[0]);
-    const enabled = text(row[11]).toLowerCase();
+    const enabled = text(row[12]).toLowerCase(); // M 사용 여부
     if (!key || !enabled || enabled === 'false' || enabled === '0') continue;
     let page = result.pages[key];
     if (!page) {
@@ -110,9 +128,14 @@ function menuApiData_(mode) {
     if (!page.title) page.title = text(row[1]);
     if (!page.categoryEffect) page.categoryEffect = text(row[2]);
     if (!page.categoryIcon) page.categoryIcon = text(row[3]);
-    // 단가, 시그명, 아이콘, 각주, 강조, 단가 색상, 취소선
-    page.rows.push([text(row[4]), text(row[5]), text(row[8]), text(row[6]),
-      text(row[7]), text(row[9]) || 'blue', checked(row[10])]);
+    // E열이 빈 행만 기존 페이지 기본값을 img!A에서 찾는다.
+    const defaultName = /^page[1-6]$/.test(key) ? '별' : key === 'page7' ? '듀얼하트' : '';
+    const name = text(row[4]) || defaultName;
+    if (name && !images) images = menuImageMap_(ss, text);
+    const itemUrl = name ? (images.get(name) || '') : null;
+    // F 단가, G 시그명, J 아이콘, H 각주, I 강조, K 단가 색상, L 취소선
+    page.rows.push([text(row[5]), text(row[6]), text(row[9]), text(row[7]),
+      text(row[8]), text(row[10]) || 'blue', checked(row[11]), itemUrl]);
   }
   return result;
 }

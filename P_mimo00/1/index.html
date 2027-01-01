@@ -8,6 +8,14 @@
   <style>
 
     @font-face {
+        font-family: 'PpuingPpuing';
+        src: url('../font/PpuingPpuing.woff2') format('woff2');
+        font-weight: 100;
+        font-style: normal;
+        font-display: swap;
+    }
+
+    @font-face {
         font-family: 'GeekbleMalrangiche';
         src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2302_01@1.0/GeekbleMalang2WOFF2.woff2') format('woff2');
         font-weight: normal;
@@ -43,12 +51,12 @@
   
       /* ===== 고정 페이지 영역 ===== */
       --fixed-page-side-gap: 0px; /* ← 원하는 값 */
-      --fixed-page-h: 0px;
+
 
       /* ===== 하단 고정바 제작자 영역 ===== */
       --fixed-bottom-h: 20px;
       --fixed-bottom-bottom: 4px;
-      --fixed-bottom-mt: 0px;
+
 
       --fixed-top-page-h: 0px;
       --fixed-bottom-page-h: 0px;
@@ -64,7 +72,7 @@
     }
 
     body {
-      font-family: 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
+      font-family: 'PpuingPpuing', 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
       text-rendering: geometricPrecision;
       background: transparent !important;
@@ -235,7 +243,7 @@
       height: var(--num-icon-size);
       flex: 0 0 var(--num-icon-size);
       position: relative;
-      top: -4px;
+      top: -2px;
       object-fit: contain;
       display: block;
       margin: 0;
@@ -277,12 +285,12 @@
       align-items: center;       /* 세로 중앙 */
       justify-content: center;   /* 가로 중앙 */
 
-      margin: 0 0 6px 0;
+      margin: 0 0 0px 0;
       text-align: center;
 
-      font-family: 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
+      font-family: 'PpuingPpuing', 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
       font-size: 28px;
-      font-weight: 400;
+      font-weight: 100;
       color: #ffffff;
 
       border: 2px solid currentColor;
@@ -304,7 +312,7 @@
       line-height: 1;
       /* 말랑이체의 아래로 치우친 글자 위치를 보정 */
       position: relative;
-      top: -3px;
+      top: 0px;
     }
 
     /*
@@ -461,7 +469,7 @@
       align-items: center;
       justify-content: center;
 
-      font-family: 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
+      font-family: 'PpuingPpuing', 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
       font-size: 10px;
       font-weight: 100;
       color: #ffffff;
@@ -507,13 +515,15 @@
       100% { color: #ff6; }
     }
 
-    /* B1 배경은 별도 레이어에 기존 글자 색상 애니메이션을 재사용한다. */
     #menuTitle {
       height: var(--fixed-title-h);
       overflow: hidden;
       margin: 0;
     }
+    #menuTitle.loop-x { justify-content: flex-start; }
+    #menuTitle.loop-y { align-items: flex-start; }
     #menuTitle .title-motion {
+      position: relative;
       flex: none;
       width: max-content;
       line-height: 32px;
@@ -524,7 +534,6 @@
       display: block;
       white-space: pre;
       line-height: 32px;
-      top: -1px;
     }
     #menuTitle .title-motion.moving {
       animation: titleTravel var(--title-duration) linear infinite;
@@ -532,10 +541,11 @@
     }
     #menuTitle .title-motion.reverse { animation-direction: reverse; }
     @keyframes titleTravel {
-      from { transform: translate3d(var(--title-x), var(--title-y), 0) scaleX(var(--title-fit)); }
-      to { transform: translate3d(calc(0px - var(--title-x)), calc(0px - var(--title-y)), 0) scaleX(var(--title-fit)); }
+      from { transform: translate3d(0,0,0) scaleX(var(--title-fit)); }
+      to { transform: translate3d(var(--title-x), var(--title-y), 0) scaleX(var(--title-fit)); }
     }
 
+    /* B1 배경은 별도 레이어에 기존 글자 색상 애니메이션을 재사용한다. */
     #menuTitle.rainbow-bg {
       position: relative;
       isolation: isolate;
@@ -700,38 +710,11 @@
       // 개발자도구 단축키 차단
       document.addEventListener('keydown', e => {
 
-        // F12
-        if (e.key === 'F12') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+I
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+J
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+Shift+C
-        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+U
-        if (e.ctrlKey && e.key.toLowerCase() === 'u') {
-          e.preventDefault();
-          return false;
-        }
-
-        // Ctrl+S
-        if (e.ctrlKey && e.key.toLowerCase() === 's') {
+        const key = e.key.toLowerCase();
+        if (e.key === 'F12' || (e.ctrlKey && (
+          key === 'u' || key === 's' ||
+          (e.shiftKey && ['i', 'j', 'c'].includes(key))
+        ))) {
           e.preventDefault();
           return false;
         }
@@ -764,7 +747,7 @@
       // 정상 메뉴가 없을 때만 안내를 표시해 방송 중 기존 화면을 가리지 않는다.
       if (!hasRenderedData) showLoadNotice(stage + '\n' + String(error.message || error) + '\n자동으로 다시 시도합니다.');
     }
-    const CACHE_KEY = 'menu-overlay-last-good-20261031-v2';
+    const CACHE_KEY = 'P_mimo00-menu-icons-I1J1-v3';
     let editMode = true; // 기본은 잠금: 상태 미확인 시 수정 데이터를 반영하지 않는다.
     let lastDataSignature = '';
     let lastDataCheckAt = 0;
@@ -790,45 +773,23 @@
     ========================= */
 
     const NUMBER_FONT =
-      'GeekbleMalrangiche, Arial, sans-serif';
+      'PpuingPpuing, Arial, sans-serif';
 
     const LABEL_FONT =
-      'GeekbleMalrangiche, Arial, sans-serif';
+      'PpuingPpuing, Arial, sans-serif';
 
     const FOOTNOTE_FONT =
-      'GeekbleMalrangiche, Arial, sans-serif';
+      'PpuingPpuing, Arial, sans-serif';
       
     const STROKE = getComputedStyle(document.documentElement)
       .getPropertyValue('--outline')
       .trim() || 5;
-    const ICON_PUNG_P1 = 'https://i.imgur.com/2PvVhKn.png'; //빨강하트
-    const ICON_PUNG_P2 = 'https://i.imgur.com/l0gSwJk.png'; //핑크하트
-    const ICON_PUNG_P3 = 'https://i.imgur.com/D0ldyfG.png'; //주황하트
-    const ICON_PUNG_P4 = 'https://i.imgur.com/12lhyTv.png'; //노랑하트
-    const ICON_PUNG_P5 = 'https://i.imgur.com/3i8eoNA.png'; //보라하트
-    const ICON_PUNG_P6 = 'https://i.imgur.com/qGz1W0y.png'; //회색하트
-    const ICON_PUNG_P7 = 'https://i.imgur.com/cBt4rIi.png'; //파랑하트
-    const ICON_PUNG_P8 = 'https://i.imgur.com/DLqjxNt.png'; //하늘하트
-    const ICON_PUNG_P9 = 'https://i.imgur.com/eplGoPG.png'; //초록하트
-    const ICON_PUNG_P10 = 'https://i.imgur.com/3rJuKfa.png'; //별
-    const ICON_PUNG_P11 = 'https://i.imgur.com/z8ppDzl.png'; //듀얼하트
-
-    const PAGE_ICON_MAP = {
-        'page1': ICON_PUNG_P10,
-        'page2': ICON_PUNG_P10,
-        'page3': ICON_PUNG_P10,
-        'page4': ICON_PUNG_P10,
-        'page5': ICON_PUNG_P10,
-        'page6': ICON_PUNG_P10,
-        'page7': ICON_PUNG_P11
-    };
-
     let FIXED_PAGE_KEYS = [];
     let FIXED_PAGE_POSITION_MAP = {};
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxxutS1y1XUoPZ_5WmfeXOlN0bveaNTYcAhaqMDKFFypxqq5gI2TaUm6RpWqsqLUhhe/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwQF_JHGwq3KGmdu9In8uYzgTWfeJvzUIkcAj2D8cSl3LS6Qhif1V21t_uMS7WT1MF9qA/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
@@ -964,43 +925,73 @@ function fetchJson(mode = 'data') {
     ]);
 
     // 타이틀 이동 속도 (초당 CSS 픽셀), 본문 N1 및 Z1과 독립
-    const TITLE_SPEED = 30;
+    const TITLE_GAP_X = 56; // 좌우 반복 간격(px)
+    const TITLE_GAP_Y = 16; // 상하 반복 간격(px)
+    function readTitleSpeed(raw) {
+      const value = String(raw ?? '').trim().replace(/,/g, '');
+      const n = Number(value);
+      return value && Number.isFinite(n) && n >= 0 ? n : 30;
+    }
+
     function layoutMenuTitle() {
       const bar = document.getElementById('menuTitle');
       const motion = bar.querySelector('.title-motion');
+      const first = motion.firstElementChild;
       const dir = bar.dataset.direction || '';
-      const horizontal = dir === '⬅' || dir === '➡';
-      const vertical = dir === '⬆' || dir === '⬇';
+      const speed = readTitleSpeed(bar.dataset.speed);
+      const x = dir === '⬅' || dir === '➡';
+      const y = dir === '⬆' || dir === '⬇';
       const width = motion.offsetWidth;
       const height = motion.offsetHeight;
-      const fit = horizontal ? 1 : Math.min(1, Math.max(1,bar.clientWidth - 8) / Math.max(1,width));
-      const x = horizontal ? (bar.clientWidth + width) / 2 + 4 : 0;
-      const y = vertical ? (bar.clientHeight + height) / 2 + 4 : 0;
+      const fit = x ? 1 : Math.min(1, Math.max(1,bar.clientWidth - 8) / Math.max(1,width));
+      const step = x ? width + TITLE_GAP_X : height + TITLE_GAP_Y;
+      const span = x ? bar.clientWidth : bar.clientHeight;
+      const moving = (x || y) && speed > 0;
+      const count = moving ? 1 + Math.ceil(span / step) : 1;
+      bar.classList.toggle('loop-x', moving && x);
+      bar.classList.toggle('loop-y', moving && y);
+      // 원본 크기에는 영향을 주지 않는 복사본으로 한 주기 뒤까지 채운다.
+      while (motion.childElementCount > count) motion.lastElementChild.remove();
+      for (let i = 1; i < count; i++) {
+        let copy = motion.children[i];
+        if (!copy) {
+          copy = first.cloneNode(true);
+          copy.setAttribute('aria-hidden','true');
+          copy.style.position = 'absolute';
+          copy.style.width = 'max-content';
+          motion.appendChild(copy);
+        }
+        if (copy.textContent !== first.textContent) copy.textContent = first.textContent;
+        copy.style.left = (x ? step * i : 0) + 'px';
+        copy.style.top = (y ? step * i : 0) + 'px';
+      }
       const style = motion.style;
       style.setProperty('--title-fit', String(fit));
-      style.setProperty('--title-x', x + 'px');
-      style.setProperty('--title-y', y + 'px');
-      style.setProperty('--title-duration', (2 * (x + y) / TITLE_SPEED) + 's');
+      style.setProperty('--title-x', (x ? -step : 0) + 'px');
+      style.setProperty('--title-y', (y ? -step : 0) + 'px');
+      style.setProperty('--title-duration', (moving ? step / speed : 1) + 's');
       motion.classList.toggle('reverse', dir === '➡' || dir === '⬇');
-      motion.classList.toggle('moving', horizontal || vertical);
+      motion.classList.toggle('moving', moving);
     }
 
     function applyMenuTitle(data) {
       const bar = document.getElementById('menuTitle');
       const title = String(data.menuTitle ?? '').replace(/\r\n?/g, '\n');
       const arrow = String(data.menuTitleDirection ?? '').replace(/[\uFE0E\uFE0F]/g,'').trim();
-      const dir = title.trim() && ['⬅','➡','⬆','⬇'].includes(arrow) ? arrow : '';
+      const speed = readTitleSpeed(data.menuTitleSpeed);
+      const dir = speed > 0 && title.trim() && ['⬅','➡','⬆','⬇'].includes(arrow) ? arrow : '';
       const vertical = dir === '⬆' || dir === '⬇';
       const lines = title.trim() ? title.split('\n').length : 1;
       document.documentElement.style.setProperty('--fixed-title-h', (vertical ? 36 : 4 + 32 * lines) + 'px');
       const label = bar.querySelector('.page-title-text');
       // 끝의 빈 줄도 한 줄의 높이를 차지하도록 한다.
       const content = title.endsWith('\n') ? title + '\u200B' : title;
-      if (label.textContent !== content || bar.dataset.direction !== dir) {
+      if (label.textContent !== content || bar.dataset.direction !== dir || bar.dataset.speed !== String(speed)) {
         const motion = bar.querySelector('.title-motion');
         motion.classList.remove('moving');
         label.textContent = content;
         bar.dataset.direction = dir;
+        bar.dataset.speed = String(speed);
         layoutMenuTitle();
       }
       bar.style.visibility = title.trim() ? 'visible' : 'hidden';
@@ -1078,7 +1069,7 @@ function fetchJson(mode = 'data') {
       }
 
       /* =========================
-        PAGE_ICON_MAP 좌측 이미지 ON/OFF
+        단가 좌측 이미지 ON/OFF
       ========================= */
 
       if (data.pageIconEnabled && typeof data.pageIconEnabled === 'object') {
@@ -1110,9 +1101,7 @@ function fetchJson(mode = 'data') {
     }
 
     function normalizeLineBreaks(value) {
-      return String(value ?? '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n');
+      return String(value ?? '').replace(/\r\n?/g, '\n');
     }
 
     function splitLines(value) {
@@ -1120,7 +1109,7 @@ function fetchJson(mode = 'data') {
     }
 
     function makeTspans(
-      value,
+      lines,
       {
         x = 0,
         firstY = 24,
@@ -1128,7 +1117,7 @@ function fetchJson(mode = 'data') {
       } = {}
     ) {
 
-      return splitLines(value)
+      return lines
         .map((line, index) => {
 
           const safeLine = esc(line);
@@ -1167,14 +1156,7 @@ function fetchJson(mode = 'data') {
 
     /* 단가 */
     function makeNumberSVG(num, variant = 'blue', strike = false) {
-      const measured =
-        measureMultilineTextWidth(
-          num,
-          28,
-          NUMBER_FONT,
-          400
-        );
-
+      const measured = measureLines(splitLines(num), 32, NUMBER_FONT);
       const width = Math.max(
         58,
         measured + 20
@@ -1189,11 +1171,11 @@ function fetchJson(mode = 'data') {
       return `
         <svg class="num-svg" viewBox="0 0 ${width} 34" xmlns="http://www.w3.org/2000/svg" aria-label="${t}" role="img">
           <g transform="scale(1.0 1)">
-          <text x="10" y="22"
+          <text x="10" y="23"
             text-anchor="start"
             font-family="${NUMBER_FONT}"
-            font-size="28"
-            font-weight="400"
+            font-size="32"
+            font-weight="100"
             stroke="#000000"
             stroke-width="${STROKE}"
             stroke-linejoin="round"
@@ -1204,6 +1186,8 @@ function fetchJson(mode = 'data') {
         </svg>`;
     }
     /* 텍스트 */
+    // 오래된 측정값부터 제거한다. 필요하면 다시 측정한다.
+    const MAX_TEXT_WIDTHS = 2048;
     const textWidthCache = new Map();
     const measureContext = document.createElement('canvas').getContext('2d');
 
@@ -1211,78 +1195,33 @@ function fetchJson(mode = 'data') {
       text,
       fontSize = 32,
       fontFamily = LABEL_FONT,
-      fontWeight = 400
+      fontWeight = 200
     ) {
 
       const key = JSON.stringify([text, fontSize, fontFamily, fontWeight]);
       if (textWidthCache.has(key)) return textWidthCache.get(key);
       measureContext.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
       const width = Math.ceil(measureContext.measureText(text).width);
+      if (textWidthCache.size >= MAX_TEXT_WIDTHS) {
+        textWidthCache.delete(textWidthCache.keys().next().value);
+      }
       textWidthCache.set(key, width);
 
       return width;
     }
 
-      /* =========================
-        여러 줄 텍스트 너비 측정
-
-        구글시트 셀에 줄바꿈이 있으면
-        각 줄의 너비를 따로 측정한 후
-        가장 긴 줄의 너비를 반환
-      ========================= */
-
-      function measureMultilineTextWidth(
-        value,
-        fontSize = 32,
-        fontFamily = LABEL_FONT,
-        fontWeight = 400
-      ) {
-
-        /*
-          Windows 줄바꿈 \r\n,
-          단독 \r을 모두 \n으로 통일
-        */
-        const normalizedValue = String(value ?? '')
-          .replace(/\r\n/g, '\n')
-          .replace(/\r/g, '\n');
-
-        /*
-          줄바꿈을 기준으로 각 줄 분리
-        */
-        const lines = normalizedValue.split('\n');
-
-        /*
-          값이 없으면 너비 0 반환
-        */
-        if (!lines.length) {
-          return 0;
-        }
-
-        /*
-          각 줄의 너비를 측정하고
-          가장 큰 너비를 반환
-        */
-        return Math.max(
-          ...lines.map(line =>
-            measureTextWidth(
-              line || ' ',
-              fontSize,
-              fontFamily,
-              fontWeight
-            )
-          )
-        );
+    // 빈 줄도 한 칸으로 측정해 기존 SVG 폭을 유지한다.
+    function measureLines(lines, size, family, weight = 100) {
+      let widest = 0;
+      for (const line of lines) {
+        widest = Math.max(widest, measureTextWidth(line || ' ', size, family, weight));
       }
+      return widest;
+    }
 
     function makeLabelSVG(label, effect = '', strike = false) {
       const t = esc(label);
-      const measured =
-      measureMultilineTextWidth(
-        label,
-        30,
-        LABEL_FONT,
-        400
-      );
+      const measured = measureLines(splitLines(label), 32, LABEL_FONT);
       const w = Math.max(40, measured + 25);
       const strikeLine = strike
         ? `<line x1="15" y1="13" x2="${15 + measured}" y2="13" stroke="#ff5252" stroke-width="5" stroke-linecap="round" />`
@@ -1301,8 +1240,8 @@ function fetchJson(mode = 'data') {
             <text x="15" y="24"
               text-anchor="start"
               font-family="${LABEL_FONT}"
-              font-size="30"
-              font-weight="400"
+              font-size="32"
+              font-weight="100"
               stroke="#000000"
               stroke-width="${STROKE}"
               stroke-linejoin="round"
@@ -1320,52 +1259,14 @@ function fetchJson(mode = 'data') {
     ========================= */
 
     function makeFootnoteSVG(footnote) {
-
-      const normalizedFootnote =
-        normalizeLineBreaks(footnote);
-
-      const lines =
-        splitLines(normalizedFootnote);
-
-      const lineCount =
-        Math.max(1, lines.length);
-
+      const lines = splitLines(footnote);
       const fontSize = 22;
-      const fontWeight = 300;
-
-      /*
-        각주 줄 사이의 간격
-        값을 키우면 줄 간격이 넓어짐
-      */
-      const lineHeight = 25;
-
-      /*
-        가장 긴 줄을 기준으로 SVG 너비 계산
-      */
-      const measured =
-        measureMultilineTextWidth(
-          normalizedFootnote,
-          fontSize,
-          FOOTNOTE_FONT,
-          fontWeight
-        );
-
-      /*
-        x=110 위치에서 글자가 시작하므로
-        왼쪽 공간을 포함하여 너비 계산
-      */
-      const width =
-        Math.max(150, measured + 125);
-
-      /*
-        1줄은 30px,
-        줄이 늘어날 때마다 lineHeight만큼 높이 추가
-      */
-      const height =
-        30 + (lineCount - 1) * lineHeight;
-
-      const ariaText =
-        esc(normalizedFootnote);
+      const fontWeight = 100;
+      const lineHeight = 25; // 각주 줄 간격
+      const measured = measureLines(lines, fontSize, FOOTNOTE_FONT, fontWeight);
+      const width = Math.max(150, measured + 125);
+      const height = 30 + (lines.length - 1) * lineHeight;
+      const ariaText = esc(lines.join('\n'));
 
       return `
         <svg
@@ -1390,14 +1291,7 @@ function fetchJson(mode = 'data') {
               paint-order="stroke fill"
                 fill="#ffffff">
 
-              ${makeTspans(
-                normalizedFootnote,
-                {
-                  x: 100,
-                  firstY: 22,
-                  lineHeight: lineHeight
-                }
-              )}
+              ${makeTspans(lines, { x: 100, firstY: 22, lineHeight })}
 
             </text>
 
@@ -1405,23 +1299,20 @@ function fetchJson(mode = 'data') {
         </svg>`;
     }
     /* 숫자 좌측 하트 이미지 */
-    function makeNumberIcon(pageClass) {
-
-      /*
-        PAGE_ICON_ENABLED_MAP 값이 false이면 숨김.
-        값이 없는 경우는 기존 HTML 호환을 위해 true로 처리.
-      */
-      const enabled = PAGE_ICON_ENABLED_MAP[pageClass] !== false;
-
-      if (!enabled) {
-        return '';
-      }
-
-      const src = PAGE_ICON_MAP[pageClass] || '';
-
-      return src ? `<img class="num-left-icon" src="${src}" alt="풍">` : '';
+    // 단가 왼쪽에는 GAS가 전달한 이미지 주소만 사용
+    function makeNumberIcon(pageClass, src) {
+      if (PAGE_ICON_ENABLED_MAP[pageClass] === false) return '';
+      if (!src || !/^https?:\/\//i.test(src)) return '';
+      return `<img class="num-left-icon" src="${esc(src)}" alt="" referrerpolicy="no-referrer">`;
     }
-    /* 아이콘 SVG 이미지 내장*/
+
+    // 링크가 깨진 경우 단가와 시그명은 그대로 표시한다.
+    document.addEventListener('error', event => {
+      const img = event.target;
+      if (img instanceof HTMLImageElement && img.classList.contains('num-left-icon')) {
+        img.remove();
+      }
+    }, true);
 
     const ICON_BASE_URL = '/overlaylist/icons/';
     const ICON_LABELS = new Map([
@@ -1461,7 +1352,7 @@ function fetchJson(mode = 'data') {
 
     /* 테이블 */
     function makeTable(rows, pageClass = '') {
-      const bodyHTML = rows.map(([num, label, iconType = '', footnote = '', effect = '', rowColor = 'blue', strikeValue = false]) => {
+      const bodyHTML = rows.map(([num, label, iconType = '', footnote = '', effect = '', rowColor = 'blue', strikeValue = false, itemUrl = null]) => {
         const safeNum = String(num ?? '').trim();
         const safeLabel = String(label ?? '').trim();
         const safeFootnote = String(footnote ?? '').trim();
@@ -1487,7 +1378,7 @@ function fetchJson(mode = 'data') {
                 safeNum
                   ? `
                     <div class="num-wrap">
-                      ${makeNumberIcon(pageClass)}
+                      ${makeNumberIcon(pageClass, itemUrl)}
                       ${makeNumberSVG(safeNum, rowColor, strike)}
                     </div>
                   `
@@ -1563,7 +1454,23 @@ function fetchJson(mode = 'data') {
         </div>`;
     }
 
-    // 각 페이지를 한 번만 생성하고 고정/스크롤 영역에 직접 배치한다.
+    const PAGE_GAP_HTML = '<div class="page-gap" aria-hidden="true"></div>';
+    const previousSections = new WeakMap();
+
+    // 배치가 같으면 변경된 페이지만 교체한다. 각 항목은 하나의 루트 요소다.
+    function updateSection(container, parts, layout) {
+      const previous = previousSections.get(container);
+      if (!previous || previous.layout !== layout ||
+          previous.parts.length !== parts.length || container.childElementCount !== parts.length) {
+        container.innerHTML = parts.join('');
+      } else {
+        parts.forEach((html, index) => {
+          if (previous.parts[index] !== html) container.children[index].outerHTML = html.trim();
+        });
+      }
+      previousSections.set(container, { parts, layout });
+    }
+
     function renderPages() {
       const pages = new Map();
       for (const [key, page] of Object.entries(PAGE_DATA)) {
@@ -1574,10 +1481,13 @@ function fetchJson(mode = 'data') {
       }
       // 정지 모드: 고정 페이지도 시트 순서로 합치고 반복 복제를 만들지 않는다.
       if (!scrollEnabled) {
-        sequenceA.innerHTML = Array.from(pages.values()).join(
-          '<div class="page-gap" aria-hidden="true"></div>'
-        );
-        sequenceB.innerHTML = '';
+        const items = [];
+        for (const html of pages.values()) {
+          if (items.length) items.push(PAGE_GAP_HTML);
+          items.push(html);
+        }
+        updateSection(sequenceA, items, 'static');
+        updateSection(sequenceB, [], 'static');
         sequenceB.style.display = 'none';
         fixedTopPage.innerHTML = '';
         fixedBottomPage.innerHTML = '';
@@ -1597,7 +1507,7 @@ function fetchJson(mode = 'data') {
       for (const [key, html] of pages) {
         if (fixedKeys.has(key)) continue;
         scrolling.push(html);
-        if (!horizontal) scrolling.push('<div class="page-gap" aria-hidden="true"></div>');
+        if (!horizontal) scrolling.push(PAGE_GAP_HTML);
       }
       const top = [];
       const bottom = [];
@@ -1611,33 +1521,27 @@ function fetchJson(mode = 'data') {
         track.style.setProperty('--strip-width', (count * 100) + '%');
         track.style.setProperty('--panel-width', (100 / count) + '%');
       }
-      const html = scrolling.join('');
-      sequenceA.innerHTML = html;
-      sequenceB.innerHTML = html;
+      const layout = track.className;
+      updateSection(sequenceA, scrolling, layout);
+      updateSection(sequenceB, scrolling, layout);
       fixedTopPage.innerHTML = top.join('');
       fixedBottomPage.innerHTML = bottom.join('');
       fixedTopPage.style.display = top.length ? 'block' : 'none';
       fixedBottomPage.style.display = bottom.length ? 'block' : 'none';
-      track.style.animationPlayState = scrollEnabled && scrolling.length ? 'running' : 'paused';
+      track.style.animationPlayState = scrolling.length ? 'running' : 'paused';
     }
 
     function applyWaveToFixedTitle() {
 
       if (!FIXED_PAGE_KEYS.length) return;
 
-      const containers = [
-        document.getElementById('fixedTopPage'),
-        document.getElementById('fixedBottomPage')
-      ];
-
-      containers.forEach(fixedContainer => {
+      [fixedTopPage, fixedBottomPage].forEach(fixedContainer => {
 
         if (!fixedContainer) return;
 
         const titles = fixedContainer.querySelectorAll('.page-title-text');
 
         titles.forEach(titleEl => {
-
           const text = titleEl.textContent.trim();
 
           titleEl.innerHTML = Array.from(text).map((c, i) =>
@@ -1654,30 +1558,20 @@ function fetchJson(mode = 'data') {
 
       const scale = getScale();
 
-      const fixedTop = document.getElementById('fixedTopPage');
-      const fixedBottom = document.getElementById('fixedBottomPage');
-
-      let topH = 0;
-      let bottomH = 0;
-
-      if (fixedTop && fixedTop.innerHTML.trim()) {
-        topH = Math.ceil(
-          fixedTop.getBoundingClientRect().height / scale
-        ) + 12;
-      }
-
-      if (fixedBottom && fixedBottom.innerHTML.trim()) {
-        bottomH = Math.ceil(
-          fixedBottom.getBoundingClientRect().height / scale
-        ) + 12;
-      }
-
       const style = document.documentElement.style;
-      for (const [name, value] of [['--fixed-top-page-h', `${topH}px`], ['--fixed-bottom-page-h', `${bottomH}px`]]) {
+      for (const [name, element] of [
+        ['--fixed-top-page-h', fixedTopPage],
+        ['--fixed-bottom-page-h', fixedBottomPage]
+      ]) {
+        const height = element.childElementCount
+          ? Math.ceil(element.getBoundingClientRect().height / scale) + 12 : 0;
+        const value = height + 'px';
         if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
       }
     }
 
+
+    const viewport = document.querySelector('.viewport');
     const sequenceA = document.getElementById('sequenceA');
     const sequenceB = document.getElementById('sequenceB');
     const fixedTopPage = document.getElementById('fixedTopPage');
@@ -1705,7 +1599,7 @@ function fetchJson(mode = 'data') {
     // 설정 배율을 유지하되, 목록이 넘칠 때만 한 화면에 들어가도록 축소한다.
     // offset/scroll 크기는 transform의 영향을 받지 않아 반복 측정해도 누적 축소되지 않는다.
     function fitStaticPage() {
-      const viewport = document.querySelector('.viewport');
+
       const width = Math.max(sequenceA.offsetWidth, sequenceA.scrollWidth);
       const height = Math.max(sequenceA.offsetHeight, sequenceA.scrollHeight);
       const ratio = Math.min(1,
@@ -1724,7 +1618,8 @@ function fetchJson(mode = 'data') {
           Math.min(1, available / Math.max(1, p.scrollHeight)));
         for (const seq of [sequenceA, sequenceB]) {
           Array.from(seq.children).forEach((p,i) => {
-            p.style.transform = 'scale(' + ratios[i] + ')';
+            const nextScale = 'scale(' + ratios[i] + ')';
+            if (p.style.transform !== nextScale) p.style.transform = nextScale;
           });
         }
         return;
