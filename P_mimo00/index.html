@@ -237,6 +237,7 @@
       height: var(--svg-h);
     }
 
+/* 단가 왼쪽 아이콘 이미지 그림자, 외곽선 효과 */
     .num-left-icon {
       padding-left: 2px;
       width: var(--num-icon-size);
@@ -248,16 +249,16 @@
       display: block;
       margin: 0;
 
-        /* 검정 외곽선 */
-      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
-/* 이부분 수정금지 브라우저 렌더링시 프레임 드랍현상 발생      
-        drop-shadow(0 0 1px #000)
-        drop-shadow(1px 0 0 #000)
-        drop-shadow(-1px 0 0 #000)
-        drop-shadow(0 1px 0 #000)
-        drop-shadow(0 -1px 0 #000);
-*/
+
+      /* 영구 해제 시 아래 한 줄을 filter: none; 으로 변경 */
+      filter: url(#icon-black-outline);
     }
+
+    /* AB1 또는 AF1이 0이면 필터 연산 해제 */
+    html.icon-outline-off .num-left-icon {
+      filter: none;
+    }
+
 
     td.label {
       padding-left: 4px;
@@ -661,6 +662,50 @@
   </style>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      aria-hidden="true"
+      style="position:absolute; pointer-events:none;">
+
+    <defs>
+      <filter id="icon-black-outline"
+              x="-30%"
+              y="-30%"
+              width="160%"
+              height="160%"
+              color-interpolation-filters="sRGB">
+
+        <!-- AB1 윤곽 두께 -->
+        <feMorphology id="iconRadius"
+            in="SourceAlpha"
+            operator="dilate"
+            radius="1"
+            result="expanded"/>
+
+        <!-- 외곽선 색상 -->
+        <feFlood id="iconPaint"
+            flood-color="#000000"
+            flood-opacity="1"
+            result="iconInk"/>
+
+        <!-- AD1 색상 및 AF1 불투명도 적용 -->
+        <feComposite
+            in="iconInk"
+            in2="expanded"
+            operator="in"
+            result="outline"/>
+
+        <!-- 지정색 윤곽 위에 원본 이미지 표시 -->
+        <feMerge>
+          <feMergeNode in="outline"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+
+      </filter>
+    </defs>
+  </svg>
+
   <div class="overlay">
 
     <div class="content-scale">
@@ -789,7 +834,7 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkeB6dVgVYt2PXaiIEkXQZBHJdyheAOlIjCy_P_oL0tNeN-mwOcEa1JoE744_m7paRgA/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyIk9J-W0Mdm6KPXF4JsOyO_dxexJzFIgfQ5DgCz_HRZXBvTjc5nEeJFocnKSvwC72FxA/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
@@ -1019,7 +1064,20 @@ function fetchJson(mode = 'data') {
       bar.style.setProperty('border-color', border, 'important');
     }
 
+    function applyIconOutline(options) {
+      const o = options || {};
+      const radius = Number.isInteger(o.radius) && o.radius >= 0 && o.radius <= 3 ? o.radius : 1;
+      const color = /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#000000';
+      const opacity = Number.isFinite(o.opacity) && o.opacity >= 0 && o.opacity <= 1 ? o.opacity : 1;
+      document.documentElement.classList.toggle('icon-outline-off', radius === 0 || opacity === 0);
+      const paint = document.getElementById('iconPaint');
+      document.getElementById('iconRadius').setAttribute('radius', String(radius));
+      paint.setAttribute('flood-color', color);
+      paint.setAttribute('flood-opacity', String(opacity));
+    }
+
     function applySheetData(data) {
+      applyIconOutline(data.iconOutline);
       applyMenuTitle(data);
       /* =========================
         스크롤 속도 적용
