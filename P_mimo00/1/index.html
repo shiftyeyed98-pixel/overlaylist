@@ -34,7 +34,7 @@
       --h: 1080px;
       --row-gap: 4px;
       --icon-col: 34px;
-      --num-col: 80px;
+      --num-col: 90px;
       --num-icon-size: 22px;
       --svg-h: 30px;
       --page-gap: 10px;
@@ -209,7 +209,7 @@
     */
     tbody tr.footnote-row td {
       padding-top: 0;
-      padding-bottom: 2px;
+      padding-bottom: var(--row-gap);
       height: auto;
       vertical-align: top;
     }
@@ -237,6 +237,7 @@
       height: var(--svg-h);
     }
 
+/* 단가 왼쪽 아이콘 이미지 그림자, 외곽선 효과 */
     .num-left-icon {
       padding-left: 2px;
       width: var(--num-icon-size);
@@ -248,16 +249,16 @@
       display: block;
       margin: 0;
 
-        /* 검정 외곽선 */
-      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
-/* 이부분 수정금지 브라우저 렌더링시 프레임 드랍현상 발생      
-        drop-shadow(0 0 1px #000)
-        drop-shadow(1px 0 0 #000)
-        drop-shadow(-1px 0 0 #000)
-        drop-shadow(0 1px 0 #000)
-        drop-shadow(0 -1px 0 #000);
-*/
+
+      /* 영구 해제 시 아래 한 줄을 filter: none; 으로 변경 */
+      filter: url(#icon-black-outline);
     }
+
+    /* AB1 또는 AF1이 0이면 필터 연산 해제 */
+    html.icon-outline-off .num-left-icon {
+      filter: none;
+    }
+
 
     td.label {
       padding-left: 4px;
@@ -661,6 +662,50 @@
   </style>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      aria-hidden="true"
+      style="position:absolute; pointer-events:none;">
+
+    <defs>
+      <filter id="icon-black-outline"
+              x="-30%"
+              y="-30%"
+              width="160%"
+              height="160%"
+              color-interpolation-filters="sRGB">
+
+        <!-- AB1 윤곽 두께 -->
+        <feMorphology id="iconRadius"
+            in="SourceAlpha"
+            operator="dilate"
+            radius="1"
+            result="expanded"/>
+
+        <!-- 외곽선 색상 -->
+        <feFlood id="iconPaint"
+            flood-color="#000000"
+            flood-opacity="1"
+            result="iconInk"/>
+
+        <!-- AD1 색상 및 AF1 불투명도 적용 -->
+        <feComposite
+            in="iconInk"
+            in2="expanded"
+            operator="in"
+            result="outline"/>
+
+        <!-- 지정색 윤곽 위에 원본 이미지 표시 -->
+        <feMerge>
+          <feMergeNode in="outline"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+
+      </filter>
+    </defs>
+  </svg>
+
   <div class="overlay">
 
     <div class="content-scale">
@@ -789,7 +834,7 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwQF_JHGwq3KGmdu9In8uYzgTWfeJvzUIkcAj2D8cSl3LS6Qhif1V21t_uMS7WT1MF9qA/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyIk9J-W0Mdm6KPXF4JsOyO_dxexJzFIgfQ5DgCz_HRZXBvTjc5nEeJFocnKSvwC72FxA/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
@@ -925,7 +970,7 @@ function fetchJson(mode = 'data') {
     ]);
 
     // 타이틀 이동 속도 (초당 CSS 픽셀), 본문 N1 및 Z1과 독립
-    const TITLE_GAP_X = 56; // 좌우 반복 간격(px)
+    const TITLE_EDGE = 6; // 글자 외곽선까지 박스 밖으로 이동
     const TITLE_GAP_Y = 16; // 상하 반복 간격(px)
     function readTitleSpeed(raw) {
       const value = String(raw ?? '').trim().replace(/,/g, '');
@@ -944,13 +989,13 @@ function fetchJson(mode = 'data') {
       const width = motion.offsetWidth;
       const height = motion.offsetHeight;
       const fit = x ? 1 : Math.min(1, Math.max(1,bar.clientWidth - 8) / Math.max(1,width));
-      const step = x ? width + TITLE_GAP_X : height + TITLE_GAP_Y;
+      const step = x ? width + bar.clientWidth + 2 * TITLE_EDGE : height + TITLE_GAP_Y;
       const span = x ? bar.clientWidth : bar.clientHeight;
       const moving = (x || y) && speed > 0;
-      const count = moving ? 1 + Math.ceil(span / step) : 1;
+      const count = moving && y ? 1 + Math.ceil(span / step) : 1;
       bar.classList.toggle('loop-x', moving && x);
       bar.classList.toggle('loop-y', moving && y);
-      // 원본 크기에는 영향을 주지 않는 복사본으로 한 주기 뒤까지 채운다.
+      // 세로 이동에만 복사본을 사용한다.
       while (motion.childElementCount > count) motion.lastElementChild.remove();
       for (let i = 1; i < count; i++) {
         let copy = motion.children[i];
@@ -966,6 +1011,7 @@ function fetchJson(mode = 'data') {
         copy.style.top = (y ? step * i : 0) + 'px';
       }
       const style = motion.style;
+      style.left = moving && x ? (bar.clientWidth + TITLE_EDGE) + 'px' : '';
       style.setProperty('--title-fit', String(fit));
       style.setProperty('--title-x', (x ? -step : 0) + 'px');
       style.setProperty('--title-y', (y ? -step : 0) + 'px');
@@ -1018,7 +1064,20 @@ function fetchJson(mode = 'data') {
       bar.style.setProperty('border-color', border, 'important');
     }
 
+    function applyIconOutline(options) {
+      const o = options || {};
+      const radius = Number.isInteger(o.radius) && o.radius >= 0 && o.radius <= 3 ? o.radius : 1;
+      const color = /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#000000';
+      const opacity = Number.isFinite(o.opacity) && o.opacity >= 0 && o.opacity <= 1 ? o.opacity : 1;
+      document.documentElement.classList.toggle('icon-outline-off', radius === 0 || opacity === 0);
+      const paint = document.getElementById('iconPaint');
+      document.getElementById('iconRadius').setAttribute('radius', String(radius));
+      paint.setAttribute('flood-color', color);
+      paint.setAttribute('flood-opacity', String(opacity));
+    }
+
     function applySheetData(data) {
+      applyIconOutline(data.iconOutline);
       applyMenuTitle(data);
       /* =========================
         스크롤 속도 적용
@@ -1171,7 +1230,7 @@ function fetchJson(mode = 'data') {
       return `
         <svg class="num-svg" viewBox="0 0 ${width} 34" xmlns="http://www.w3.org/2000/svg" aria-label="${t}" role="img">
           <g transform="scale(1.0 1)">
-          <text x="10" y="23"
+          <text x="10" y="28"
             text-anchor="start"
             font-family="${NUMBER_FONT}"
             font-size="32"
@@ -1237,7 +1296,7 @@ function fetchJson(mode = 'data') {
           preserveAspectRatio="xMinYMid meet">
 
           <g transform="scale(1.0 1)">
-            <text x="15" y="24"
+            <text x="15" y="29"
               text-anchor="start"
               font-family="${LABEL_FONT}"
               font-size="32"
@@ -1291,7 +1350,7 @@ function fetchJson(mode = 'data') {
               paint-order="stroke fill"
                 fill="#ffffff">
 
-              ${makeTspans(lines, { x: 100, firstY: 22, lineHeight })}
+              ${makeTspans(lines, { x: 110, firstY: 24, lineHeight })}
 
             </text>
 

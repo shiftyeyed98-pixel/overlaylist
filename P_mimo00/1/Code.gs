@@ -35,6 +35,20 @@ function menuImageMap_(ss, text) {
   return map;
 }
 
+// CODE 1행 원본값 사용. 백분율 서식 셀의 90%는 숫자 0.9로 전달된다.
+function menuIconOutline_(row) {
+  const str = i => String(row[i] == null ? '' : row[i]).trim();
+  const radius = str(27); // AB1
+  const color = str(29);  // AD1
+  const raw = str(31);    // AF1
+  const opacity = raw.endsWith('%') ? Number(raw.slice(0,-1))/100 : Number(raw);
+  return {
+    radius: /^[0-3]$/.test(radius) ? Number(radius) : 1,
+    color: /^#[a-f\d]{6}$/i.test(color) ? color.toUpperCase() : '#000000',
+    opacity: /^(?:\d+\.?\d*|\.\d+)%?$/.test(raw) && opacity >= 0 && opacity <= 1 ? opacity : 1
+  };
+}
+
 function menuApiData_(mode) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('연결된 스프레드시트를 찾을 수 없습니다.');
@@ -48,13 +62,15 @@ function menuApiData_(mode) {
   if (mode === 'status') return {schema, editMode};
   if (editMode) return {schema, editMode, locked:true};
 
-  const range = codeSheet.getRange('A1:Z12');
+  const range = codeSheet.getRange(1, 1, 12, Math.min(32, codeSheet.getMaxColumns()));
   const shown = range.getDisplayValues();
-  const config = range.getValues().map(row => row.slice(2));
-  const display = shown[0].slice(2);
+  const valuesCode = range.getValues();
+  const config = valuesCode.map(row => row.slice(2,26)); // 페이지 설정 C:Z 유지
+  const display = shown[0].slice(2,26);
   const arrow = text(display[23]).replace(/[\uFE0E\uFE0F]/g, '');
   const result = {
     schema, editMode,
+    iconOutline: menuIconOutline_(valuesCode[0]),
     menuTitle: shown[0][0],
     menuTitleSpeed: text(shown[0][8]),
     menuTitleDirection: text(shown[0][9]),
@@ -114,7 +130,7 @@ function menuApiData_(mode) {
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
     const key = text(row[0]);
-    const enabled = text(row[12]).toLowerCase(); // M 사용 여부
+    const enabled = text(row[12]).toLowerCase();
     if (!key || !enabled || enabled === 'false' || enabled === '0') continue;
     let page = result.pages[key];
     if (!page) {
@@ -128,7 +144,6 @@ function menuApiData_(mode) {
     if (!page.title) page.title = text(row[1]);
     if (!page.categoryEffect) page.categoryEffect = text(row[2]);
     if (!page.categoryIcon) page.categoryIcon = text(row[3]);
-    // E열이 빈 행만 기존 페이지 기본값을 img!A에서 찾는다.
     const defaultName = /^page[1-6]$/.test(key) ? '별' : key === 'page7' ? '듀얼하트' : '';
     const name = text(row[4]) || defaultName;
     if (name && !images) images = menuImageMap_(ss, text);
