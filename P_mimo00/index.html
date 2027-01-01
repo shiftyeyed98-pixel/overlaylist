@@ -209,7 +209,7 @@
     */
     tbody tr.footnote-row td {
       padding-top: 0;
-      padding-bottom: 2px;
+      padding-bottom: var(--row-gap);
       height: auto;
       vertical-align: top;
     }
@@ -925,7 +925,7 @@ function fetchJson(mode = 'data') {
     ]);
 
     // 타이틀 이동 속도 (초당 CSS 픽셀), 본문 N1 및 Z1과 독립
-    const TITLE_GAP_X = 56; // 좌우 반복 간격(px)
+    const TITLE_EDGE = 6; // 글자 외곽선까지 박스 밖으로 이동
     const TITLE_GAP_Y = 16; // 상하 반복 간격(px)
     function readTitleSpeed(raw) {
       const value = String(raw ?? '').trim().replace(/,/g, '');
@@ -944,13 +944,13 @@ function fetchJson(mode = 'data') {
       const width = motion.offsetWidth;
       const height = motion.offsetHeight;
       const fit = x ? 1 : Math.min(1, Math.max(1,bar.clientWidth - 8) / Math.max(1,width));
-      const step = x ? width + TITLE_GAP_X : height + TITLE_GAP_Y;
+      const step = x ? width + bar.clientWidth + 2 * TITLE_EDGE : height + TITLE_GAP_Y;
       const span = x ? bar.clientWidth : bar.clientHeight;
       const moving = (x || y) && speed > 0;
-      const count = moving ? 1 + Math.ceil(span / step) : 1;
+      const count = moving && y ? 1 + Math.ceil(span / step) : 1;
       bar.classList.toggle('loop-x', moving && x);
       bar.classList.toggle('loop-y', moving && y);
-      // 원본 크기에는 영향을 주지 않는 복사본으로 한 주기 뒤까지 채운다.
+      // 세로 이동에만 복사본을 사용한다.
       while (motion.childElementCount > count) motion.lastElementChild.remove();
       for (let i = 1; i < count; i++) {
         let copy = motion.children[i];
@@ -966,6 +966,7 @@ function fetchJson(mode = 'data') {
         copy.style.top = (y ? step * i : 0) + 'px';
       }
       const style = motion.style;
+      style.left = moving && x ? (bar.clientWidth + TITLE_EDGE) + 'px' : '';
       style.setProperty('--title-fit', String(fit));
       style.setProperty('--title-x', (x ? -step : 0) + 'px');
       style.setProperty('--title-y', (y ? -step : 0) + 'px');
@@ -1291,7 +1292,7 @@ function fetchJson(mode = 'data') {
               paint-order="stroke fill"
                 fill="#ffffff">
 
-              ${makeTspans(lines, { x: 110, firstY: 241, lineHeight })}
+              ${makeTspans(lines, { x: 110, firstY: 24, lineHeight })}
 
             </text>
 
