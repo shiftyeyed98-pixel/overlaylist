@@ -1060,7 +1060,7 @@ function fetchJson(mode = 'data') {
 
     /* 단가 */
     function makeNumberSVG(num, variant = 'blue', strike = false) {
-      const measured = measureLines(splitLines(num), 30, NUMBER_FONT);
+      const measured = measureLines(splitLines(num), 32, NUMBER_FONT);
       const width = Math.max(
         58,
         measured + 20
@@ -1078,7 +1078,7 @@ function fetchJson(mode = 'data') {
           <text x="10" y="24"
             text-anchor="start"
             font-family="${NUMBER_FONT}"
-            font-size="30"
+            font-size="32"
             font-weight="100"
             stroke="#000000"
             stroke-width="${STROKE}"
@@ -1125,7 +1125,7 @@ function fetchJson(mode = 'data') {
 
     function makeLabelSVG(label, effect = '', strike = false) {
       const t = esc(label);
-      const measured = measureLines(splitLines(label), 30, LABEL_FONT);
+      const measured = measureLines(splitLines(label), 32, LABEL_FONT);
       const w = Math.max(40, measured + 25);
       const strikeLine = strike
         ? `<line x1="15" y1="13" x2="${15 + measured}" y2="13" stroke="#ff5252" stroke-width="5" stroke-linecap="round" />`
@@ -1144,7 +1144,7 @@ function fetchJson(mode = 'data') {
             <text x="15" y="24"
               text-anchor="start"
               font-family="${LABEL_FONT}"
-              font-size="30"
+              font-size="32"
               font-weight="100"
               stroke="#000000"
               stroke-width="${STROKE}"
