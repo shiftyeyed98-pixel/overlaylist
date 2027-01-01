@@ -34,7 +34,7 @@
       --h: 1080px;
       --row-gap: 4px;
       --icon-col: 34px;
-      --num-col: 80px;
+      --num-col: 90px;
       --num-icon-size: 22px;
       --svg-h: 30px;
       --page-gap: 10px;
@@ -1171,7 +1171,7 @@ function fetchJson(mode = 'data') {
       return `
         <svg class="num-svg" viewBox="0 0 ${width} 34" xmlns="http://www.w3.org/2000/svg" aria-label="${t}" role="img">
           <g transform="scale(1.0 1)">
-          <text x="10" y="23"
+          <text x="10" y="28"
             text-anchor="start"
             font-family="${NUMBER_FONT}"
             font-size="32"
@@ -1237,7 +1237,7 @@ function fetchJson(mode = 'data') {
           preserveAspectRatio="xMinYMid meet">
 
           <g transform="scale(1.0 1)">
-            <text x="15" y="24"
+            <text x="15" y="29"
               text-anchor="start"
               font-family="${LABEL_FONT}"
               font-size="32"
@@ -1291,7 +1291,7 @@ function fetchJson(mode = 'data') {
               paint-order="stroke fill"
                 fill="#ffffff">
 
-              ${makeTspans(lines, { x: 100, firstY: 22, lineHeight })}
+              ${makeTspans(lines, { x: 110, firstY: 241, lineHeight })}
 
             </text>
 
