@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+  <base target="_top">
+
+  <meta charset="UTF-8">
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+
+      background: #f5f7fa;
+      color: #263238;
+
+      font-family:
+        "Malgun Gothic",
+        Arial,
+        sans-serif;
+
+      font-size: 13px;
+    }
+
+    .card {
+      background: #ffffff;
+
+      border: 1px solid #e1e5eb;
+      border-radius: 12px;
+
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+
+      margin-bottom: 12px;
+
+      color: #263238;
+    }
+
+    .info-row {
+      display: flex;
+
+      justify-content: space-between;
+      align-items: center;
+
+      gap: 10px;
+
+      margin-bottom: 8px;
+    }
+
+    .info-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .info-label {
+      color: #687386;
+    }
+
+    .info-value {
+      font-weight: 700;
+      color: #263238;
+    }
+
+    .green {
+      color: #188038;
+    }
+
+    .blue {
+      color: #1967d2;
+    }
+
+    .orange {
+      color: #dc7500;
+    }
+
+    /* 방향 선택 */
+
+    .mode-container {
+      display: flex;
+      gap: 10px;
+    }
+
+    .mode-option {
+      flex: 1;
+
+      border: 2px solid #e1e5eb;
+      border-radius: 10px;
+
+      padding: 12px 5px;
+
+      cursor: pointer;
+
+      text-align: center;
+
+      transition: all 0.15s;
+    }
+
+    .mode-option:hover {
+      background: #f0f7ff;
+      border-color: #9bbcf4;
+    }
+
+    .mode-option.active {
+      border-color: #1a73e8;
+      background: #edf4ff;
+      color: #1967d2;
+    }
+
+    .mode-option input {
+      accent-color: #1a73e8;
+      vertical-align: middle;
+
+      margin: 0 4px 0 0;
+    }
+
+    .mode-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .mode-description {
+      margin-top: 6px;
+
+      font-size: 11px;
+      color: #758195;
+    }
+
+    /* 미리보기 */
+
+    .preview-header {
+      display: flex;
+
+      justify-content: space-between;
+      align-items: center;
+
+      margin-bottom: 10px;
+    }
+
+    .preview-header .title {
+      margin-bottom: 0;
+    }
+
+    .preview-note {
+      font-size: 11px;
+      color: #8792a3;
+    }
+
+    .preview-wrap {
+      overflow: auto;
+
+      max-height: 190px;
+
+      border: 1px solid #e1e5eb;
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+
+      background: #edf2f7;
+      color: #526176;
+
+      font-size: 12px;
+      font-weight: 700;
+
+      padding: 8px;
+
+      z-index: 1;
+    }
+
+    td {
+      border-top: 1px solid #e6eaf0;
+      border-right: 1px solid #e6eaf0;
+
+      padding: 7px 9px;
+
+      font-size: 12px;
+
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    td:last-child {
+      border-right: 0;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .empty-cell {
+      color: #b8c0cc;
+    }
+
+    /* 시작 셀 입력 */
+
+    .address-input {
+      width: 100%;
+      height: 40px;
+
+      padding: 0 12px;
+
+      border: 1px solid #ccd4df;
+      border-radius: 8px;
+
+      font-size: 16px;
+      font-weight: 700;
+
+      text-transform: uppercase;
+
+      outline: none;
+    }
+
+    .address-input:focus {
+      border-color: #1a73e8;
+
+      box-shadow:
+        0 0 0 3px rgba(26,115,232,0.12);
+    }
+
+    .address-input::placeholder {
+      font-size: 13px;
+      font-weight: 400;
+
+      color: #a0a9b7;
+    }
+
+    .target-range {
+      margin-top: 10px;
+
+      font-size: 12px;
+      font-weight: 700;
+
+      color: #188038;
+    }
+
+    .target-range.invalid {
+      color: #d93025;
+    }
+
+    /* 버튼 */
+
+    .buttons {
+      display: flex;
+
+      justify-content: flex-end;
+      gap: 10px;
+
+      margin-top: 12px;
+    }
+
+    button {
+      height: 39px;
+
+      border: 0;
+      border-radius: 8px;
+
+      padding: 0 22px;
+
+      font-family: inherit;
+
+      font-size: 13px;
+      font-weight: 700;
+
+      cursor: pointer;
+    }
+
+    .cancel-button {
+      background: #e5e9ef;
+      color: #455468;
+    }
+
+    .cancel-button:hover {
+      background: #d8dee7;
+    }
+
+    .paste-button {
+      background: #188038;
+      color: #ffffff;
+    }
+
+    .paste-button:hover {
+      background: #136c2f;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    /* 오류 메시지 */
+
+    .message {
+      display: none;
+
+      margin-top: 10px;
+      padding: 10px;
+
+      background: #fce8e6;
+      color: #c5221f;
+
+      border-radius: 8px;
+
+      font-size: 12px;
+      line-height: 1.6;
+
+      white-space: pre-wrap;
+    }
+
+    /* 덮어쓰기 확인 */
+
+    .confirm-overlay {
+      display: none;
+
+      position: fixed;
+      inset: 0;
+
+      background: rgba(25,35,50,0.4);
+
+      align-items: center;
+      justify-content: center;
+
+      z-index: 100;
+    }
+
+    .confirm-box {
+      width: 86%;
+
+      background: #ffffff;
+
+      border-radius: 14px;
+
+      padding: 22px;
+
+      box-shadow:
+        0 8px 30px rgba(0,0,0,0.15);
+    }
+
+    .confirm-title {
+      font-size: 16px;
+      font-weight: 700;
+
+      color: #d93025;
+
+      margin-bottom: 12px;
+    }
+
+    .confirm-text {
+      font-size: 13px;
+
+      line-height: 1.8;
+      white-space: pre-wrap;
+
+      margin-bottom: 18px;
+    }
+
+    .overwrite-button {
+      background: #d93025;
+      color: #ffffff;
+    }
+
+    .overwrite-button:hover {
+      background: #b3261e;
+    }
+
+  </style>
+
+</head>
+
+
+<body>
+
+  <!-- 선택 데이터 정보 -->
+
+  <div class="card">
+
+    <div class="title">
+      선택 데이터 정보
+    </div>
+
+    <div class="info-row">
+
+      <span class="info-label">
+        선택 영역
+      </span>
+
+      <span
+        class="info-value blue"
+        id="sourceRange">
+      </span>
+
+    </div>
+
+    <div class="info-row">
+
+      <span class="info-label">
+        선택 영역 크기
+      </span>
+
+      <span
+        class="info-value"
+        id="selectedRows">
+      </span>
+
+    </div>
+
+    <div class="info-row">
+
+      <span class="info-label">
+        마지막 빈 셀 제외
+      </span>
+
+      <span
+        class="info-value orange"
+        id="removedRows">
+      </span>
+
+    </div>
+
+    <div class="info-row">
+
+      <span class="info-label">
+        변환 대상
+      </span>
+
+      <span
+        class="info-value"
+        id="dataCount">
+      </span>
+
+    </div>
+
+    <div class="info-row">
+
+      <span class="info-label">
+        변환 결과
+      </span>
+
+      <span
+        class="info-value green"
+        id="resultRows">
+      </span>
+
+    </div>
+
+  </div>
+
+
+  <!-- 붙여넣기 방향 -->
+
+  <div class="card">
+
+    <div class="title">
+      붙여넣기 방향
+    </div>
+
+    <div class="mode-container">
+
+      <label
+        class="mode-option"
+        id="horizontalBox">
+
+        <div class="mode-name">
+
+          <input
+            type="radio"
+            name="mode"
+            value="horizontal"
+            id="horizontal">
+
+          가로쓰기
+
+        </div>
+
+        <div class="mode-description">
+          왼쪽 → 오른쪽
+        </div>
+
+      </label>
+
+
+      <label
+        class="mode-option"
+        id="verticalBox">
+
+        <div class="mode-name">
+
+          <input
+            type="radio"
+            name="mode"
+            value="vertical"
+            id="vertical">
+
+          세로쓰기
+
+        </div>
+
+        <div class="mode-description">
+          위쪽 ↓ 아래쪽
+        </div>
+
+      </label>
+
+    </div>
+
+  </div>
+
+
+  <!-- 미리보기 -->
+
+  <div class="card">
+
+    <div class="preview-header">
+
+      <div class="title">
+        변환 미리보기
+      </div>
+
+      <span
+        class="preview-note"
+        id="previewNote">
+      </span>
+
+    </div>
+
+    <div class="preview-wrap">
+
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th id="leftHeader">
+              첫 번째 열
+            </th>
+
+            <th id="rightHeader">
+              두 번째 열
+            </th>
+
+          </tr>
+
+        </thead>
+
+        <tbody id="previewBody">
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+
+  <!-- 시작 셀 주소 -->
+
+  <div class="card">
+
+    <div class="title">
+      붙여넣기 시작 셀
+    </div>
+
+    <input
+      type="text"
+      id="address"
+      class="address-input"
+      placeholder="예시 D3"
+      autocomplete="off"
+      spellcheck="false">
+
+    <div
+      class="target-range"
+      id="targetRange">
+
+      시작 셀 주소를 입력해주세요.
+
+    </div>
+
+  </div>
+
+
+  <!-- 오류 메시지 -->
+
+  <div
+    class="message"
+    id="message">
+  </div>
+
+
+  <!-- 하단 버튼 -->
+
+  <div class="buttons">
+
+    <button
+      class="cancel-button"
+      id="cancelButton"
+      onclick="closeDialog()">
+
+      취소
+
+    </button>
+
+    <button
+      class="paste-button"
+      id="pasteButton"
+      onclick="executePaste(false)">
+
+      붙여넣기
+
+    </button>
+
+  </div>
+
+
+  <!-- 덮어쓰기 확인 팝업 -->
+
+  <div
+    class="confirm-overlay"
+    id="confirmOverlay">
+
+    <div class="confirm-box">
+
+      <div class="confirm-title">
+        덮어쓰기 확인
+      </div>
+
+      <div
+        class="confirm-text"
+        id="confirmText">
+      </div>
+
+      <div class="buttons">
+
+        <button
+          class="cancel-button"
+          onclick="cancelOverwrite()">
+
+          취소
+
+        </button>
+
+        <button
+          class="overwrite-button"
+          onclick="confirmOverwrite()">
+
+          덮어쓰기
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <script>
+
+    // GAS에서 전달받은 데이터
+    const DATA = <?!= initialData ?>;
+
+    let processing = false;
+    let confirming = false;
+
+    const $ = id => document.getElementById(id);
+
+
+    // ========================================================
+    // 초기화
+    // ========================================================
+
+    function initialize() {
+
+      $('sourceRange').textContent =
+        DATA.sourceRange;
+
+      $('selectedRows').textContent =
+        '1열 × ' +
+        DATA.selectedRows.toLocaleString() +
+        '행';
+
+      $('removedRows').textContent =
+        DATA.removedRows.toLocaleString() +
+        '행';
+
+      $('dataCount').textContent =
+        '1열 × ' +
+        DATA.dataCount.toLocaleString() +
+        '행';
+
+      $('resultRows').textContent =
+        '2열 × ' +
+        DATA.resultRows.toLocaleString() +
+        '행';
+
+      // 마지막 선택 방향 복원
+      if (DATA.lastMode === 'vertical') {
+
+        $('vertical').checked = true;
+
+      } else {
+
+        $('horizontal').checked = true;
+
+      }
+
+      $('horizontal').addEventListener(
+        'change',
+        updatePreview
+      );
+
+      $('vertical').addEventListener(
+        'change',
+        updatePreview
+      );
+
+      $('address').addEventListener(
+        'input',
+        updateTargetRange
+      );
+
+      updatePreview();
+      updateTargetRange();
+
+      $('address').focus();
+
+    }
+
+
+    // ========================================================
+    // 현재 방향 확인
+    // ========================================================
+
+    function getMode() {
+
+      return document.querySelector(
+        'input[name="mode"]:checked'
+      ).value;
+
+    }
+
+
+    // ========================================================
+    // 실시간 미리보기
+    // ========================================================
+
+    function updatePreview() {
+
+      const mode = getMode();
+
+      $('horizontalBox').classList.toggle(
+        'active',
+        mode === 'horizontal'
+      );
+
+      $('verticalBox').classList.toggle(
+        'active',
+        mode === 'vertical'
+      );
+
+      const preview =
+        mode === 'horizontal'
+          ? DATA.horizontalPreview
+          : DATA.verticalPreview;
+
+      const tbody = $('previewBody');
+
+      tbody.replaceChildren();
+
+      preview.forEach(row => {
+
+        const tr = document.createElement('tr');
+
+        row.forEach(value => {
+
+          const td = document.createElement('td');
+
+          if (value === '') {
+
+            td.textContent = '빈칸';
+
+            td.classList.add('empty-cell');
+
+          } else {
+
+            td.textContent = value;
+
+            td.title = value;
+
+          }
+
+          tr.appendChild(td);
+
+        });
+
+        tbody.appendChild(tr);
+
+      });
+
+      $('previewNote').textContent =
+        '전체 ' +
+        DATA.resultRows.toLocaleString() +
+        '행 중 ' +
+        preview.length +
+        '행 표시';
+
+    }
+
+
+    // ========================================================
+    // 열 문자 → 숫자 변환
+    // A = 1 / Z = 26 / AA = 27
+    // ========================================================
+
+    function columnToNumber(column) {
+
+      let result = 0;
+
+      for (let i = 0; i < column.length; i++) {
+
+        result =
+          result * 26 +
+          column.charCodeAt(i) - 64;
+
+      }
+
+      return result;
+
+    }
+
+
+    // ========================================================
+    // 열 숫자 → 문자 변환
+    // 1 = A / 26 = Z / 27 = AA
+    // ========================================================
+
+    function numberToColumn(number) {
+
+      let result = '';
+
+      while (number > 0) {
+
+        number--;
+
+        result =
+          String.fromCharCode(
+            65 + number % 26
+          ) + result;
+
+        number = Math.floor(number / 26);
+
+      }
+
+      return result;
+
+    }
+
+
+    // ========================================================
+    // 붙여넣기 예상 범위 실시간 계산
+    // ========================================================
+
+    function updateTargetRange() {
+
+      hideMessage();
+
+      const address = $('address').value
+        .trim()
+        .toUpperCase();
+
+      const target = $('targetRange');
+
+      target.classList.remove('invalid');
+
+      $('leftHeader').textContent =
+        '첫 번째 열';
+
+      $('rightHeader').textContent =
+        '두 번째 열';
+
+      if (!address) {
+
+        target.textContent =
+          '시작 셀 주소를 입력해주세요.';
+
+        return false;
+
+      }
+
+      const match = address.match(
+        /^([A-Z]+)([1-9]\d*)$/
+      );
+
+      if (!match) {
+
+        target.textContent =
+          '올바른 셀 주소를 입력해주세요.';
+
+        target.classList.add('invalid');
+
+        return false;
+
+      }
+
+      const startColumn = columnToNumber(
+        match[1]
+      );
+
+      const startRow = Number(match[2]);
+
+      const endColumn = startColumn + 1;
+
+      const endRow =
+        startRow + DATA.resultRows - 1;
+
+      if (
+        endRow > DATA.maxRows ||
+        endColumn > DATA.maxColumns
+      ) {
+
+        target.textContent =
+          '현재 시트의 행 또는 열 범위를 초과합니다.';
+
+        target.classList.add('invalid');
+
+        return false;
+
+      }
+
+      const leftColumn =
+        numberToColumn(startColumn);
+
+      const rightColumn =
+        numberToColumn(endColumn);
+
+      $('leftHeader').textContent =
+        leftColumn + '열';
+
+      $('rightHeader').textContent =
+        rightColumn + '열';
+
+      const endAddress =
+        rightColumn + endRow;
+
+      target.textContent =
+        '붙여넣기 예상 범위  ' +
+        address +
+        ':' +
+        endAddress;
+
+      return true;
+
+    }
+
+
+    // ========================================================
+    // 붙여넣기 실행
+    // ========================================================
+
+    function executePaste(overwrite) {
+
+      if (processing || confirming) {
+        return;
+      }
+
+      if (!updateTargetRange()) {
+
+        $('address').focus();
+
+        return;
+
+      }
+
+      const request = {
+
+        sheetId: DATA.sheetId,
+
+        sourceRange: DATA.sourceRange,
+
+        dataCount: DATA.dataCount,
+
+        mode: getMode(),
+
+        address: $('address').value
+          .trim()
+          .toUpperCase(),
+
+        overwrite: overwrite === true
+
+      };
+
+      setProcessing(true);
+
+      google.script.run
+
+        .withSuccessHandler(handleSuccess)
+
+        .withFailureHandler(handleError)
+
+        .cpExecutePaste(request);
+
+    }
+
+
+    // ========================================================
+    // 실행 결과 처리
+    // ========================================================
+
+    function handleSuccess(result) {
+
+      if (result.status === 'confirm') {
+
+        processing = false;
+
+        confirming = true;
+
+        let message =
+          result.targetRange +
+          ' 영역에 기존 데이터가 있습니다.';
+
+        if (result.overlap) {
+
+          message =
+            result.targetRange +
+            ' 영역이 원본 선택 영역과 겹칩니다.' +
+            '\n\n원본 데이터가 변경될 수 있습니다.';
+
+        }
+
+        message += '\n\n덮어쓰시겠습니까?';
+
+        $('confirmText').textContent = message;
+
+        $('confirmOverlay').style.display =
+          'flex';
+
+        return;
+
+      }
+
+      if (result.status === 'success') {
+
+        google.script.host.close();
+
+        return;
+
+      }
+
+      setProcessing(false);
+
+      showMessage('실행 결과를 확인할 수 없습니다.');
+
+    }
+
+
+    // ========================================================
+    // 덮어쓰기 승인
+    // ========================================================
+
+    function confirmOverwrite() {
+
+      if (!confirming) {
+        return;
+      }
+
+      confirming = false;
+
+      $('confirmOverlay').style.display =
+        'none';
+
+      executePaste(true);
+
+    }
+
+
+    // ========================================================
+    // 덮어쓰기 취소
+    // ========================================================
+
+    function cancelOverwrite() {
+
+      confirming = false;
+
+      $('confirmOverlay').style.display =
+        'none';
+
+      setProcessing(false);
+
+      $('address').focus();
+
+    }
+
+
+    // ========================================================
+    // 실행 중 중복 클릭 방지
+    // ========================================================
+
+    function setProcessing(state) {
+
+      processing = state;
+
+      $('pasteButton').disabled = state;
+
+      $('cancelButton').disabled = state;
+
+      $('address').disabled = state;
+
+      $('horizontal').disabled = state;
+
+      $('vertical').disabled = state;
+
+      $('pasteButton').textContent =
+        state
+          ? '처리 중...'
+          : '붙여넣기';
+
+    }
+
+
+    // ========================================================
+    // 오류 처리
+    // ========================================================
+
+    function handleError(error) {
+
+      setProcessing(false);
+
+      showMessage(
+        error.message || String(error)
+      );
+
+    }
+
+
+    function showMessage(message) {
+
+      $('message').textContent = message;
+
+      $('message').style.display = 'block';
+
+      $('message').scrollIntoView({
+        block: 'nearest'
+      });
+
+    }
+
+
+    function hideMessage() {
+
+      $('message').style.display = 'none';
+
+    }
+
+
+    // ========================================================
+    // 팝업창 닫기
+    // ========================================================
+
+    function closeDialog() {
+
+      if (!processing) {
+
+        google.script.host.close();
+
+      }
+
+    }
+
+
+    // ========================================================
+    // 키보드 단축키
+    // ========================================================
+
+    document.addEventListener(
+      'keydown',
+      function(event) {
+
+        if (event.isComposing) {
+          return;
+        }
+
+        // ESC 키
+        if (event.key === 'Escape') {
+
+          event.preventDefault();
+
+          if (confirming) {
+
+            cancelOverwrite();
+
+          } else {
+
+            closeDialog();
+
+          }
+
+          return;
+
+        }
+
+        // Enter 키
+        if (
+          event.key === 'Enter' &&
+          !processing &&
+          !confirming &&
+          event.target.tagName !== 'BUTTON'
+        ) {
+
+          event.preventDefault();
+
+          executePaste(false);
+
+        }
+
+      }
+    );
+
+
+    // 초기 실행
+    initialize();
+
+  </script>
+
+</body>
+
+</html>
