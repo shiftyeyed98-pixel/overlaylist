@@ -1,4 +1,29 @@
-<!doctype html><html lang="ko"><meta charset="utf-8">
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<? if (isPanda) { ?>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:14px;color:#19293d;font:14px/1.55 Arial,sans-serif}
+header,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{background:#eef4fa;padding:12px;border-radius:10px}select,input,button{padding:7px;border:1px solid #b2c2d4;border-radius:6px}
+input[type=number]{width:65px}button{background:#115dad;color:white;cursor:pointer}button:disabled{opacity:.5}
+section{align-items:flex-start;margin:12px 0;max-height:345px;overflow:auto;flex-wrap:nowrap}article{flex:none}h3{position:sticky;top:0;background:#171b24;padding:5px 0}.note{background:#61420e}.shift{box-shadow:inset -3px 0 #65b5ff}article{background:#171b24;color:#eee;padding:10px;border-radius:9px}
+h3{font-size:14px;color:#8fe5db;margin:0 0 9px}
+.chat{font:400 var(--size)/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.5px;word-spacing:normal;white-space:pre-wrap;word-break:break-all;tab-size:4;width:308.125px;text-align:left}
+.bad{background:#762d32}.warn{color:#a34209}textarea{width:100%;height:115px;padding:8px;white-space:pre}
+#meters{position:fixed;visibility:hidden;left:-9999px;top:0}#meters div{width:max-content;white-space:pre;word-break:normal}
+#info{margin:9px 0}footer{margin-top:6px}small{color:#536581}
+
+#controls{display:flex;gap:18px;width:100%;align-items:center}
+#controls label{display:flex;align-items:center;gap:5px}
+#controls [hidden]{display:none}
+input[type=range]{width:125px;padding:0;accent-color:#115dad}
+.chat.guided{position:relative}
+.guided:before,.guided:after{content:"";position:absolute;top:0;bottom:0;left:var(--end);border-left:1px dashed #64b5ff;pointer-events:none}
+.guided:after{left:var(--start);border-color:#4ee7a3}
+h3{z-index:1}section{min-height:95px}
+</style>
+<? } else { ?>
 <title>숲 채팅 변환기</title>
 <style>
 body{background:#f1f5fa;color:#172a40;font:14px/1.6 Arial,sans-serif;margin:16px auto;max-width:1050px;padding:0 12px}
@@ -21,6 +46,26 @@ small{color:#51647c}#note,#warn{color:#aa420d}summary{cursor:pointer} @media(max
 #bounds{font-weight:bold;color:#185bc0}
 #excess{color:#ad3131}.over{color:#ff7979}
 </style>
+<? } ?>
+</head><body>
+<? if (isPanda) { ?>
+
+<header><b id="range"></b><select id="mode"><option value="row">1열 → 가로 순서</option><option value="col">1열 → 세로 순서</option></select>
+<select id="align"><option value="fixed">2열 시작 위치 직접 지정</option><option value="auto">선택 범위 자동</option></select>
+<label><input type="checkbox" id="guides" checked>미리보기 기준선</label>
+<label>우측 여백 <input id="margin" type="number" min="0" max="100" value="5"> px</label>
+<label><input id="special" type="checkbox">특수 공백 혼합</label>
+<label><input type="checkbox" id="title">첫 행은 제목</label><button id="run">다시 계산</button><div id="controls"><label id="endBox">1열 끝<input id="endBar" aria-label="1열 끝 조절" type="range" min="0" max="306"><input id="end" type="number" min="0" max="306">px</label><label id="gapBox">최소 간격<input id="gapBar" aria-label="최소 간격 조절" type="range" min="1" max="100"><input id="gap" type="number" min="1" max="100">px</label><label id="posBox">2열 시작<input id="posBar" aria-label="2열 시작 조절" type="range" min="1" max="307"><input id="pos" type="number" min="1" max="307">px</label></div>
+<small>보통 15px 기준 · 파란 점선은 1열 끝, 초록 점선은 2열 시작입니다. 실제 위치는 공백 폭과 남은 공간에 따라 달라집니다.</small></header>
+<div id="info" role="status">글꼴 준비 중…</div>
+<section id="views"></section>
+<small>빨강은 작게·보통 폭 경고, 주황은 크게 줄바꿈(참고), 파란 선은 열 위치 보정입니다. 셀 안의 줄바꿈과 탭은 공백으로 바꾸고 양끝 공백은 정리합니다.</small>
+<textarea readonly id="out" aria-label="복사할 메시지"></textarea>
+<footer><button id="copyBtn" disabled>결과 복사</button><span id="count"></span><span id="status"></span></footer>
+<div id="meters"></div>
+
+<? } else { ?>
+
 <main><section><h3>01　구글시트 원본</h3>
 <button id="read">선택 영역 불러오기</button><button id="demo">예제</button>
 <textarea id="src" rows="8" placeholder="시트에서 복사한 2열 이상의 데이터를 붙여 넣으세요."></textarea>
@@ -53,8 +98,180 @@ small{color:#51647c}#note,#warn{color:#aa420d}summary{cursor:pointer} @media(max
 <details><summary>행별 너비 · 정렬 오차 · 복사</summary><div id="rows"></div></details>
 <div id="status" role="status"></div></section></main>
 <span class="chat" id="probe"></span>
+
+<? } ?>
 <script>
-const $=id=>document.getElementById(id), sizes=[13,14,16,18,20,22,24,26], heights=[20,22,25,27,30,35,35,37],
+const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('<?!= payload ?>'),c=>c.charCodeAt(0))));
+const $=id=>document.getElementById(id);
+function copy(s,el){
+ const fallback=()=>{let a=el||document.createElement('textarea');if(!el){a.value=s;$('status').after(a)}
+ a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}
+ $('status').textContent=ok?'복사 완료':'선택한 내용을 Ctrl+C로 복사하세요.';if(ok&&!el)a.remove()};
+ try{navigator.clipboard.writeText(s).then(()=>$('status').textContent='복사 완료',fallback)}catch{fallback()}
+}
+</script>
+<? if (isPanda) { ?>
+<script>
+const sizes=[13,15,19], names=['작게','보통','크게'];
+const prefs=JSON.parse(data.prefs||'{}');
+$('range').textContent='챗봇 · '+data.range;
+const two=data.rows[0].length===2;
+if(two){$('mode').innerHTML='<option value="row">2열 그대로</option>';$('mode').disabled=true}
+else $('mode').value=prefs.mode||'row';
+$('gap').value=prefs.gap??8;$('margin').value=prefs.margin??5;$('special').checked=!!prefs.special;
+$('align').value=prefs.align||'fixed';$('pos').value=prefs.pos??150;
+$('title').disabled=two;
+const meters=sizes.map(s=>{
+ const d=document.createElement('div');d.className='chat';d.style.setProperty('--size',s+'px');$('meters').append(d);return d;
+});
+function arrange(mode){
+ const rows=data.rows.map(row=>row.map(v=>v.replace(/[\r\n\t]+/g,' ').trim()));
+ if(two)return rows;
+ const a=rows.flat().filter(Boolean);
+ const head=$('title').checked&&a.length?[[a.shift(),'']]:[];
+ return head.concat(Array.from({length:Math.ceil(a.length/2)},(_,i)=>mode==='col'?[a[i],a[i+Math.ceil(a.length/2)]||'']:[a[2*i],a[2*i+1]||'']));
+}
+let version=0;
+const keys=['end','gap','pos'];
+$('guides').checked=prefs.guides??true;
+function sync(key){
+ const auto=$('align').value==='auto';
+ let gap=Math.max(1,Math.min(100,+$('gap').value));
+ let end=Math.max(0,Math.min(307-gap,+$('end').value));
+ if(key==='pos'){
+   const start=Math.max(1,Math.min(307,+$('pos').value));
+   gap=Math.min(gap,start);end=start-gap;
+ }
+ keys.forEach((k,j)=>{
+   $(k).value=$(k+'Bar').value=[end,gap,end+gap][j];
+   $(k+'Box').hidden=auto&&k!=='gap';
+ });
+}
+sync('pos');
+async function draw(save){
+ const id=++version;
+ $('out').value='';$('views').replaceChildren();$('copyBtn').disabled=true;$('status').textContent='';$('count').textContent='';
+ $('pos').disabled=$('align').value==='auto';
+ const p={guides:$('guides').checked,pos:+$('pos').value,align:$('align').value,gap:+$('gap').value,margin:+$('margin').value,special:$('special').checked,mode:$('mode').value};
+ if(!Number.isInteger(p.pos)||p.pos<1||p.pos>307){$('info').textContent='열 위치는 1~307 사이 정수를 입력하세요.';return}
+ if(![p.gap,p.margin].every(Number.isInteger)||p.gap<1||p.gap>100||p.margin<0||p.margin>100){
+ $('info').textContent='간격은 1~100, 여백은 0~100 사이 정수를 입력하세요.';return}
+ $('info').textContent='세 가지 크기로 측정 중…';
+ const rows=arrange(p.mode), sample=rows.flat().join('')+'가A0';
+ let loaded=false;
+ try{const faces=await document.fonts.load('400 15px "Noto Sans KR"',sample);await document.fonts.ready;loaded=faces.length>0}catch(e){}
+ if(id!==version)return;
+ const cache=new Map();
+ function width(t){
+ if(!cache.has(t))cache.set(t,meters.map(m=>{m.textContent=t;return m.getBoundingClientRect().width}));
+ return cache.get(t);
+ }
+ const cap=308.125-p.margin;
+ // Only 13px and 15px participate in layout. The third preview is read-only.
+ const active=[0,1], maxL=[0,0];
+ for(const [a,b] of rows)if(a&&b)active.forEach(k=>maxL[k]=Math.max(maxL[k],width(a)[k]));
+ const pads=[' '];
+ if(p.special)pads.push('\u2003','\u2002','\u2005','\u2009','\u200a');
+ const space=width(' '), variants=[];
+ for(const pad of pads){
+   const unit=width(pad);
+   if(active.some(k=>unit[k]<=0))continue;
+   const limit=Math.min(650,Math.ceil(cap/unit[1])+1);
+   for(let n=1;n<=limit;n++){
+     for(let i=0;i<=(pad===' '?0:4);i++){
+       const w=active.map(k=>unit[k]*n+space[k]*i);
+       if(w.some((x,k)=>x<p.gap*(p.align==='fixed'?sizes[k]/15:1)-.01))continue;
+       variants.push({text:pad.repeat(n)+' '.repeat(i),w});
+     }
+   }
+ }
+ if(!variants.length)throw Error('공백 폭을 측정할 수 없습니다.');
+ const fixed=p.align==='fixed';
+ const target=fixed?[p.pos*13/15,p.pos]:maxL.map(v=>v+p.gap);
+ const shifted=[],spaces=[];
+ const lines=rows.map(([a,b],i)=>{
+   if(!b)return a;
+   const l=width(a),r=width(b);
+   let best=Infinity,pad='',bestFits=false;
+   for(const o of variants){
+     const x=active.map(k=>l[k]+o.w[k]);
+     const over=active.map(k=>Math.max(0,x[k]+r[k]-cap-.01));
+     const fits=over.every(v=>v===0);
+     const score=(fits?0:100000+100*Math.max(...over))+
+       .4*Math.abs(x[0]-target[0])+.6*Math.abs(x[1]-target[1])+.001*o.text.length;
+     if(score<best){best=score;pad=o.text;bestFits=fits}
+   }
+   const prefix=a+pad;
+   if(bestFits&&active.some(k=>Math.abs(width(prefix)[k]-target[k])>2))shifted.push(i+1);
+   spaces.push(pad.length);
+   return prefix+b;
+ });
+  const issues=new Set(),large=[];
+ sizes.forEach((s,k)=>{
+ const box=document.createElement('article'), h=document.createElement('h3'), body=document.createElement('div');
+ body.className='chat';body.style.setProperty('--size',s+'px');box.append(h,body);$('views').append(box);
+ const start=k===2?target[1]*19/15:target[k];
+ const edge=start-(fixed?p.gap*s/15:p.gap*(k===2?19/15:1));
+ body.classList.toggle('guided',p.guides&&start<=308);
+ body.style.setProperty('--end',edge>308?'0px':edge+'px');
+ body.style.setProperty('--start',start+'px');
+ const positions=[];let wraps=0;
+ lines.forEach((t,i)=>{
+ const d=document.createElement('div');d.textContent=t||'\u200b';body.append(d);
+ const wrapped=d.getBoundingClientRect().height>s*1.5+1;
+ if(wrapped)wraps++;
+ if(k===2&&wrapped){large.push(i+1);d.className='note'}
+ else if(k<2&&(width(t)[k]>cap+.01||wrapped)){issues.add(i+1);d.className='bad'}
+ else if(rows[i][1])positions.push(width(t.slice(0,-rows[i][1].length))[k]);
+ if(k<2&&shifted.includes(i+1))d.classList.add('shift');
+ });
+ const spread=positions.length?Math.max(...positions)-Math.min(...positions):0;
+ h.textContent=names[k]+' · '+s+'px · 개행 '+wraps+'행 · 열 편차 '+(positions.length>1?spread.toFixed(1)+'px':'—');
+ });
+ $('info').className=(!loaded||issues.size)?'warn':'';
+ $('info').textContent=(loaded?'Noto Sans KR 로드됨':'웹폰트 미확인 · 대체 글꼴로 측정될 수 있음')+'  ·  '+(issues.size?'폭 초과 또는 여백 부족 출력 행 '+[...issues].sort((a,b)=>a-b).join(', ')+' (내용 유지)':'작게·보통 가용 폭 이내')+(p.special?' · 특수 공백 전송 테스트 필요':'');
+ $('info').textContent+=' · 크게 개행 '+(large.length?large.join(', ')+'행':'없음')+' · 위치 보정 '+shifted.length+'행';
+ const over=rows.flatMap(([a,b],i)=>b&&width(a)[1]>target[1]-p.gap+.01?[i+1]:[]);
+ $('info').textContent+=' · 보통 1열 끝 '+(target[1]-p.gap).toFixed(1)+'px → 2열 시작 '+target[1].toFixed(1)+'px'+(over.length?' · 1열 초과 '+over.join(', ')+'행':'');
+ const original=Array.from(data.rows.map(r=>r.join('\t')).join('\n')).length;
+ $('out').value=lines.join('\n');$('count').textContent=lines.length+'행 · 원본 '+original+'자 → 결과 '+Array.from($('out').value).length+'자 · 삽입 공백 '+spaces.reduce((a,b)=>a+b,0)+'개';
+ $('copyBtn').disabled=false;
+ if(save&&typeof google!=='undefined'){
+ if(two)p.mode=prefs.mode||'row';
+ google.script.run.withFailureHandler(()=>$('status').textContent='설정 저장 실패').converterSavePrefs(p);
+ }
+}
+$('copyBtn').onclick=()=>copy($('out').value,$('out'));
+function update(key,commit){
+
+ const el=$(key);
+ if(el&&el.type==='number'&&(!el.value||!el.validity.valid)){
+   if(!commit){
+     version++;$('copyBtn').disabled=true;$('out').value='';$('views').replaceChildren();
+     $('info').textContent=el.min+'~'+el.max+' 사이 정수를 입력하세요.';return;
+   }
+   el.value=Math.max(+el.min,Math.min(+el.max,Math.round(+el.value)));
+ }
+ sync(key);
+ draw(commit).catch(e=>$('info').textContent=e.message);
+}
+$('run').onclick=()=>update('run',true);
+document.querySelectorAll('header input,header select').forEach(el=>{
+ const key=el.id.replace(/Bar$/,'');
+ const apply=commit=>{
+   if(el.type==='range')$(key).value=el.value;
+   update(key,commit);
+ };
+ if(['number','range'].includes(el.type))el.oninput=()=>apply(false);
+ el.onchange=()=>apply(true);
+});
+draw(false).catch(e=>$('info').textContent=e.message);
+
+</script>
+<? } else { ?>
+<script>
+
+const sizes=[13,14,16,18,20,22,24,26], heights=[20,22,25,27,30,35,35,37],
 bytes=s=>new TextEncoder().encode(s).length, spaces=[...'\u2003\u3000\u2002\u2004\u2005\u00a0\u2006\u2009\u200a'];
 sizes.forEach((s,i)=>$('level').add(new Option((i+1)+'단계 · '+s+'/'+heights[i]+'px',i)));
 const fields=['firstPx','gap','secondPx'];
@@ -67,12 +284,6 @@ function measure(t,i){
  const k=i+'|'+t;if(cache.has(k))return cache.get(k);
  const p=$('probe');style(p,i);p.textContent=t;
  const w=p.getBoundingClientRect().width;cache.set(k,w);return w;
-}
-function copy(s,el){
- const fallback=()=>{let a=el||document.createElement('textarea');if(!el){a.value=s;$('status').after(a)}
- a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}
- $('status').textContent=ok?'복사 완료':'선택한 내용을 Ctrl+C로 복사하세요.';if(ok&&!el)a.remove()};
- try{navigator.clipboard.writeText(s).then(()=>$('status').textContent='복사 완료',fallback)}catch{fallback()}
 }
 function sync(key,commit){
  const fixed=$('placement').value==='fixed';
@@ -170,7 +381,7 @@ function run(){
 }
 $('all').onclick=()=>copy(result);
 $('demo').onclick=()=>{$('src').value='⭐️캠리⭐️\n⭐️10 OVERDRIVE\t⭐️22 달콤한너\n⭐️30 먀오먀오\t⭐️33 귀싱꿍꼬또🆕\n⭐️40 고양이소리\t⭐️41 모찌송\n⭐️42 키세스\t⭐️43 유유\n⭐️44 너뿐이야\t⭐️45 제일납작해\n⭐️46 니가좋아';run()};
-$('read').onclick=()=>google.script.run.withFailureHandler(e=>$('status').textContent=e.message).withSuccessHandler(a=>{$('src').value=a.map(row=>row.map(t=>t.replace(/[\r\n\t]+/g,' ')).join('\t')).join('\n');run()}).soopRows();
+$('read').onclick=()=>google.script.run.withFailureHandler(e=>$('status').textContent=e.message).withSuccessHandler(({rows:a})=>{$('src').value=a.map(row=>row.map(t=>t.replace(/[\r\n\t]+/g,' ')).join('\t')).join('\n');run()}).converterSelection(data.platform);
 sync('',true);
 fields.forEach(k=>{
  const apply=v=>{$(k).value=v;sync(k,true);run()};
@@ -221,4 +432,7 @@ $('fontfile').onchange=async e=>{
  ready(file.name)
 };
 initFont();
-</script></html>
+
+</script>
+<? } ?>
+</body></html>

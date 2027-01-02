@@ -29,9 +29,7 @@
         font-display: swap;
     }
     
-    html[data-board="soop"] { --menu-font: 'GeekbleMalrangiche'; }
     :root {
-      --menu-font: 'PpuingPpuing', 'GeekbleMalrangiche';
       --w: 400px;
       --h: 1080px;
       --row-gap: 4px;
@@ -74,7 +72,7 @@
     }
 
     body {
-      font-family: var(--menu-font), 'Netmarble', Arial, sans-serif;
+      font-family: 'PpuingPpuing', 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
       text-rendering: geometricPrecision;
       background: transparent !important;
@@ -291,7 +289,7 @@
       margin: 0 0 0px 0;
       text-align: center;
 
-      font-family: var(--menu-font), 'Netmarble', Arial, sans-serif;
+      font-family: 'PpuingPpuing', 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
       font-size: 28px;
       font-weight: 100;
       color: #ffffff;
@@ -472,7 +470,7 @@
       align-items: center;
       justify-content: center;
 
-      font-family: var(--menu-font), 'Netmarble', Arial, sans-serif;
+      font-family: 'PpuingPpuing', 'GeekbleMalrangiche', 'Netmarble', Arial, sans-serif;
       font-size: 10px;
       font-weight: 100;
       color: #ffffff;
@@ -794,16 +792,7 @@
       // 정상 메뉴가 없을 때만 안내를 표시해 방송 중 기존 화면을 가리지 않는다.
       if (!hasRenderedData) showLoadNotice(stage + '\n' + String(error.message || error) + '\n자동으로 다시 시도합니다.');
     }
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyb4R-1o9zzKBhsnzVVmRu3GaUmF6i4SCmt-lnkFhpYE_5f7ZmZ2SLGGLVaY2M0dH08Ug/exec';
-    const BOARD = new URLSearchParams(location.search).get('board') ??
-      (/\/P_mimo00\//i.test(location.pathname) ? 'panda' :
-       /\/S_dign1461\//i.test(location.pathname) ? 'soop' : '');
-    const CACHE_KEY = ['menu-v4', GAS_URL, BOARD, location.pathname].join('|');
-    document.documentElement.dataset.board = BOARD;
-    if (!['panda','soop'].includes(BOARD)) {
-      showLoadNotice('주소에 ?board=panda 또는 ?board=soop을 지정하세요.');
-      throw new Error('잘못된 메뉴판 주소');
-    }
+    const CACHE_KEY = 'P_mimo00-menu-icons-I1J1-v3';
     let editMode = true; // 기본은 잠금: 상태 미확인 시 수정 데이터를 반영하지 않는다.
     let lastDataSignature = '';
     let lastDataCheckAt = 0;
@@ -813,7 +802,7 @@
     let controlGeneration = 0;
     const API_SCHEMA = 'menu-l1-v2';
     function validateStatus(value) {
-      if (!value || value.board !== BOARD || value.schema !== API_SCHEMA || typeof value.editMode !== 'boolean') {
+      if (!value || value.schema !== API_SCHEMA || typeof value.editMode !== 'boolean') {
         throw new Error('GAS 응답에 L1 제어 정보가 없습니다. GAS를 최신 버전으로 재배포하고 URL을 확인하세요.');
       }
       return value.editMode;
@@ -829,13 +818,13 @@
     ========================= */
 
     const NUMBER_FONT =
-      BOARD === 'soop' ? 'GeekbleMalrangiche, Netmarble, Arial, sans-serif' : 'PpuingPpuing, Arial, sans-serif';
+      'PpuingPpuing, Arial, sans-serif';
 
     const LABEL_FONT =
-      BOARD === 'soop' ? 'GeekbleMalrangiche, Netmarble, Arial, sans-serif' : 'PpuingPpuing, Arial, sans-serif';
+      'PpuingPpuing, Arial, sans-serif';
 
     const FOOTNOTE_FONT =
-      BOARD === 'soop' ? 'GeekbleMalrangiche, Netmarble, Arial, sans-serif' : 'PpuingPpuing, Arial, sans-serif';
+      'PpuingPpuing, Arial, sans-serif';
       
     const STROKE = getComputedStyle(document.documentElement)
       .getPropertyValue('--outline')
@@ -845,7 +834,8 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwbY4Lx2hK8F05Ja17k080Pvmxh8BOtaQD2-106ii-j9Tb4m7w4IFcR0MF0Ws3CFAiJOQ/exec';
+    // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
 
@@ -855,7 +845,6 @@ function fetchJson(mode = 'data') {
       `menu_cb_${Date.now()}_${++jsonpSequence}`;
 
     const url = new URL(GAS_URL);
-    url.searchParams.set('board', BOARD);
     url.searchParams.set('mode', mode);
     url.searchParams.set('callback', callback);
     url.searchParams.set('_', String(Date.now()));
@@ -1510,7 +1499,7 @@ function fetchJson(mode = 'data') {
 
       const titleHTML = titleVisible
         ? `
-          <div class="page-title ${esc(titleClass)} ${categoryEffectClass}">
+          <div class="page-title ${titleClass} ${categoryEffectClass}">
             <span class="page-title-text">${safeTitle}</span>
             ${makePageTitleIcon(categoryIcon)}
           </div>
@@ -1518,7 +1507,7 @@ function fetchJson(mode = 'data') {
         : '';
 
       return `
-        <div class="page ${esc(pageClass)}" data-page="${esc(pageClass)}">
+        <div class="page ${pageClass}" data-page="${pageClass}">
           ${titleHTML}
           ${makeTable(rows, pageClass)}
         </div>`;

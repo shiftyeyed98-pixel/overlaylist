@@ -3,17 +3,6 @@ const CP_CONFIG = {
   DIALOG_WIDTH:480, DIALOG_HEIGHT:680, PREVIEW_ROWS:10, MODE_KEY:'CP_LAST_WRITE_MODE'
 };
 
-// 설치된 변환기만 메뉴에 등록합니다.
-function onOpen() {
-  cpCreateMenu();
-  if (typeof pandaChatMenu === 'function') pandaChatMenu();
-  if (typeof soopMenu === 'function') {
-    soopMenu();
-    if (typeof checkSoopMenu === 'function')
-      SpreadsheetApp.getUi().createMenu('숲 메뉴판').addItem('기존 시트 연동 확인','checkSoopMenu').addToUi();
-  }
-}
-
 function cpCreateMenu() {
   SpreadsheetApp.getUi().createMenu(CP_CONFIG.MENU_NAME)
     .addItem(CP_CONFIG.MENU_ITEM,'copyToTwoColumns').addToUi();

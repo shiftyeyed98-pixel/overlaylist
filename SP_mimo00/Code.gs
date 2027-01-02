@@ -1,15 +1,45 @@
-// 독립 웹 앱 전용. 읽을 문서는 이 목록에서만 선택합니다.
-const MENU_BOOKS = Object.freeze({
-  panda: '18gjz3IgoseNQqqIfpdQxx_rfS_gCiA6cNdYu526O-r8',
-  soop: '1Sstjn5B4a_Y1uNuBT9fBoQwHS0utMBk6nb72TbObLvg'
-});
-function testMenus() {
-  for (const board of Object.keys(MENU_BOOKS)) {
-    const d = menuApiData_('data', board);
-    const pages = Object.values(d.pages || {});
-    console.log(board, d.editMode ? 'L1 잠금' : pages.length + '페이지 / ' +
-      pages.reduce((n,p)=>n+p.rows.length,0) + '행');
-  }
+// 시트 연결형 메뉴판 1.3. 편집기에서 해당 시트에 맞는 초기화 함수 하나를 실행하세요.
+// onOpen은 Converter.gs에서 관리합니다.
+function setupPandaMenu() { return registerMenu_('panda'); }
+function setupSoopMenu() { return registerMenu_('soop'); }
+
+function registerMenu_(board) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss || !ss.getSheetByName('CODE') || !ss.getSheetByName('DATA'))
+    throw Error('CODE와 DATA 탭이 있는 시트의 Apps Script에서 실행하세요.');
+  const config = {id:ss.getId(), board};
+  const book = SpreadsheetApp.openById(config.id);
+  const data = readMenuBook_(book, 'data', board);
+  PropertiesService.getScriptProperties().setProperty('SCROLL_MENU_V13', JSON.stringify(config));
+  const summary = ss.getName() + ' / ' + menuSummary_(data);
+  console.log(summary);
+  return summary;
+}
+
+function menuSummary_(data) {
+  if (data.editMode) return data.board + ' / CODE!L1 잠금 중 (데이터 검사 생략)';
+  const pages = Object.values(data.pages);
+  const rows = pages.reduce((sum, page) => sum + page.rows.length, 0);
+  return data.board + ' / 사용 열 ' + data.useColumn + ' / ' + pages.length +
+    '페이지 / ' + rows + '행 / ' + (data.scrollSeconds ? data.scrollDirection : '정지');
+}
+
+function checkMenuConnection() {
+  const ui = SpreadsheetApp.getUi();
+  try { ui.alert(menuSummary_(menuApiData_('data'))); }
+  catch (error) { ui.alert(error.message); }
+}
+// 이전 SOOP 메뉴 호출 호환
+function checkSoopMenu() { checkMenuConnection(); }
+
+function menuApiData_(mode, requestedBoard) {
+  if (!['data','status'].includes(mode)) throw Error('mode 오류');
+  const cfg = JSON.parse(PropertiesService.getScriptProperties().getProperty('SCROLL_MENU_V13') || '{}');
+  if (!cfg.id || !['panda','soop'].includes(cfg.board))
+    throw Error('편집기에서 setupPandaMenu 또는 setupSoopMenu를 실행하세요.');
+  if (requestedBoard && requestedBoard !== cfg.board)
+    throw Error('호출한 플랫폼과 이 웹 앱의 플랫폼이 다릅니다.');
+  return readMenuBook_(SpreadsheetApp.openById(cfg.id), mode, cfg.board);
 }
 /** 메뉴판 API — JSON / JSONP */
 function doGet(e) {
@@ -62,11 +92,7 @@ function menuIconOutline_(row) {
   };
 }
 
-function menuApiData_(mode, board) {
-  if (!Object.prototype.hasOwnProperty.call(MENU_BOOKS, board))
-    throw new Error('board=panda 또는 board=soop을 지정하세요.');
-  if (!['data','status'].includes(mode)) throw new Error('mode 오류');
-  const ss = SpreadsheetApp.openById(MENU_BOOKS[board]);
+function readMenuBook_(ss, mode, board) {
   if (!ss) throw new Error('연결된 스프레드시트를 찾을 수 없습니다.');
   const codeSheet = ss.getSheetByName('CODE');
   if (!codeSheet) throw new Error('CODE 시트를 찾을 수 없습니다.');
