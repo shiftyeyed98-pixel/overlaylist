@@ -444,7 +444,7 @@
       justify-content: center;
       margin-left: 12px; /* 텍스트와 아이콘의 간격 */
       position: relative;
-      top: -2px;  /* 아이콘을 위로 2px 올림 */
+      top: 2px;  /* 아이콘을 - 위로 + 아래로  */
     }
 
     .label-icon img {
@@ -792,7 +792,7 @@
       // 정상 메뉴가 없을 때만 안내를 표시해 방송 중 기존 화면을 가리지 않는다.
       if (!hasRenderedData) showLoadNotice(stage + '\n' + String(error.message || error) + '\n자동으로 다시 시도합니다.');
     }
-    const CACHE_KEY = 'P_mimo00-menu-icons-I1J1-v3';
+    const CACHE_KEY = 'menu-l1-v4';
     let editMode = true; // 기본은 잠금: 상태 미확인 시 수정 데이터를 반영하지 않는다.
     let lastDataSignature = '';
     let lastDataCheckAt = 0;
@@ -834,7 +834,7 @@
     let PAGE_ICON_ENABLED_MAP = {};
     // 고정 페이지 설정
 
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkeB6dVgVYt2PXaiIEkXQZBHJdyheAOlIjCy_P_oL0tNeN-mwOcEa1JoE744_m7paRgA/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwbY4Lx2hK8F05Ja17k080Pvmxh8BOtaQD2-106ii-j9Tb4m7w4IFcR0MF0Ws3CFAiJOQ/exec';
     // GAS Ver 0.2 사용
 
 let jsonpSequence = 0;
